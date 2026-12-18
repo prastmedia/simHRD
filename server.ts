@@ -113,6 +113,9 @@ async function startServer() {
     try {
       const user = await getSessionUser(req);
       if (!user) return res.status(401).json({ error: 'Sesi login diperlukan.' });
+      if (user.role === 'Karyawan' && (!user.nik || String(req.body?.record?.nik || '') !== user.nik)) {
+        return res.status(403).json({ error: 'Karyawan hanya dapat menyinkronkan presensi milik sendiri.' });
+      }
       const origin = req.headers.origin;
       if (origin && new URL(origin).host !== req.headers.host) {
         return res.status(403).json({ error: 'Origin tidak diizinkan.' });
