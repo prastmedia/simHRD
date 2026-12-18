@@ -35,3 +35,16 @@ jobs:
         run: npm run build
       - name: Build Node.js server
         run: npm run build:server
+
+      - name: Set up QEMU for ARM64 image validation
+        uses: docker/setup-qemu-action@v3
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build ARM64 CasaOS image (no publish)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/arm64
+          push: false
+          outputs: type=oci,dest=/tmp/simhrd-arm64.oci.tar
