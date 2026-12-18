@@ -39,3 +39,6 @@ CREATE TABLE IF NOT EXISTS hrd_used_nonces (
   UNIQUE KEY uq_hrd_used_nonces_transaction (transaction_id),
   INDEX idx_hrd_used_nonces_created_at (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Upgrade an earlier anti-replay table created before payload binding was added.
+ALTER TABLE hrd_used_nonces ADD COLUMN IF NOT EXISTS payload_hash CHAR(64) NULL AFTER transaction_id;
