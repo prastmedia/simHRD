@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { getDatabasePool } from '../../server/db.ts';
 
 export interface SyncValidationResult {
   ok: boolean;
@@ -162,7 +163,7 @@ export default async function handler(req: any, res: any) {
     return res.status(405).json({ success: false, error: 'Method Not Allowed' });
   }
 
-  const result = validateOfflineAttendanceTransaction(req.body);
+  const result = validateOfflineAttendanceTransaction(req.body, new Set<string>());
   if (!result.ok) {
     return res.status(result.status).json({
       success: false,
@@ -171,10 +172,38 @@ export default async function handler(req: any, res: any) {
     });
   }
 
+  // Durable anti-replay: a unique nonce hash and transaction ID are reserved in
+  // MariaDB so restarts and multiple app instances cannot accept the same proof.
+  const nonceHash = createHash('sha256').update(String(req.body.nonce)).digest('hex');
+  const transactionId = String(req.body.transactionId);
+  const db = getDatabasePool();
+  try {
+    await db.execute(
+      'INSERT INTO hrd_used_nonces (nonce_hash, transaction_id) VALUES (?, ?)',
+      [nonceHash, transactionId],
+    );
+  } catch (error) {
+    const code = (error as { code?: string })?.code;
+    if (code !== 'ER_DUP_ENTRY') throw error;
+    const [rows] = await db.execute(
+      'SELECT nonce_hash, transaction_id FROM hrd_used_nonces WHERE nonce_hash = ? OR transaction_id = ? LIMIT 1',
+      [nonceHash, transactionId],
+    );
+    const existing = (rows as Array<{ nonce_hash: string; transaction_id: string }>)[0];
+    // Idempotent retry is allowed only for the exact same transaction and nonce.
+    if (!existing || existing.nonce_hash !== nonceHash || existing.transaction_id !== transactionId) {
+      return res.status(409).json({
+        success: false,
+        code: 'REPLAY_DETECTED',
+        error: 'Anti-replay: nonce atau ID transaksi sudah digunakan oleh transaksi lain.',
+      });
+    }
+  }
+
   return res.status(200).json({
     success: true,
     code: result.code,
-    transactionId: req.body.transactionId,
+    transactionId,
     verifiedAt: new Date().toISOString(),
   });
 }
