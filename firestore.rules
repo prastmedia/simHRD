@@ -1,0 +1,146 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAppNamespace(appId) {
+      return appId == '90c2ae10-e03c-463d-aa12-950c4630a6bd';
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() > 0 && val.size() <= maxLen;
+    }
+
+    function isValidEmployeeDoc(data) {
+      return data.keys().hasAll(['id', 'nik', 'nama'])
+        && isNonEmptyString(data.id, 128)
+        && isNonEmptyString(data.nik, 64)
+        && isNonEmptyString(data.nama, 200);
+    }
+
+    function isValidAttendanceDoc(data) {
+      return data.keys().hasAll(['id', 'nik', 'nama', 'tanggal', 'status'])
+        && isNonEmptyString(data.id, 128)
+        && isNonEmptyString(data.nik, 64)
+        && isNonEmptyString(data.nama, 200)
+        && isNonEmptyString(data.tanggal, 32)
+        && isNonEmptyString(data.status, 64);
+    }
+
+    function isValidBiometricAuditDoc(data) {
+      return data.keys().hasAll(['id', 'timestamp', 'action', 'outcome', 'modelVersion'])
+        && isNonEmptyString(data.id, 128)
+        && isNonEmptyString(data.timestamp, 64)
+        && data.action in ['ENROLL', 'RE_ENROLL', 'VERIFY_1_TO_1', 'IDENTIFY_1_TO_N', 'DELETE_BIOMETRIC', 'OFFLINE_SYNC']
+        && data.outcome in ['SUCCESS', 'REJECTED']
+        && isNonEmptyString(data.modelVersion, 64)
+        && (!('nik' in data) || data.nik == null || (data.nik is string && data.nik.size() <= 64));
+    }
+
+    function isValidIdDoc(data) {
+      return data is map && data.keys().size() > 0 && data.keys().size() <= 80;
+    }
+
+    match /apps/{appId} {
+
+      match /employees/{employeeId} {
+        allow read: if isAppNamespace(appId);
+        allow create, update: if isAppNamespace(appId) && isValidEmployeeDoc(request.resource.data);
+        allow delete: if isAppNamespace(appId);
+      }
+
+      match /attendance/{recordId} {
+        allow read: if isAppNamespace(appId);
+        allow create, update: if isAppNamespace(appId) && isValidAttendanceDoc(request.resource.data);
+        allow delete: if isAppNamespace(appId);
+      }
+
+      match /biometric_audit_logs/{logId} {
+        allow read: if isAppNamespace(appId);
+        allow create: if isAppNamespace(appId) && isValidBiometricAuditDoc(request.resource.data);
+        allow update, delete: if false;
+      }
+
+      match /users/{userId} {
+        allow read: if isAppNamespace(appId);
+        allow create, update: if isAppNamespace(appId) && isValidIdDoc(request.resource.data);
+        allow delete: if isAppNamespace(appId);
+      }
+
+      match /periods/{periodId} {
+        allow read: if isAppNamespace(appId);
+        allow create, update: if isAppNamespace(appId) && isValidIdDoc(request.resource.data);
+        allow delete: if isAppNamespace(appId);
+      }
+
+      match /holidays/{holidayId} {
+        allow read: if isAppNamespace(appId);
+        allow create, update: if isAppNamespace(appId) && isValidIdDoc(request.resource.data);
+        allow delete: if isAppNamespace(appId);
+      }
+
+      match /overtime/{overtimeId} {
+        allow read: if isAppNamespace(appId);
+        allow create, update: if isAppNamespace(appId) && isValidIdDoc(request.resource.data);
+        allow delete: if isAppNamespace(appId);
+      }
+
+      match /leave_categories/{catId} {
+        allow read: if isAppNamespace(appId);
+        allow create, update: if isAppNamespace(appId) && isValidIdDoc(request.resource.data);
+        allow delete: if isAppNamespace(appId);
+      }
+
+      match /leave_records/{leaveId} {
+        allow read: if isAppNamespace(appId);
+        allow create, update: if isAppNamespace(appId) && isValidIdDoc(request.resource.data);
+        allow delete: if isAppNamespace(appId);
+      }
+
+      match /leaves/{leaveId} {
+        allow read: if isAppNamespace(appId);
+        allow create, update: if isAppNamespace(appId) && isValidIdDoc(request.resource.data);
+        allow delete: if isAppNamespace(appId);
+      }
+
+      match /mutations/{mutationId} {
+        allow read: if isAppNamespace(appId);
+        allow create, update: if isAppNamespace(appId) && isValidIdDoc(request.resource.data);
+        allow delete: if isAppNamespace(appId);
+      }
+
+      match /prestasi/{prestasiId} {
+        allow read: if isAppNamespace(appId);
+        allow create, update: if isAppNamespace(appId) && isValidIdDoc(request.resource.data);
+        allow delete: if isAppNamespace(appId);
+      }
+
+      match /pelanggaran_sp/{spId} {
+        allow read: if isAppNamespace(appId);
+        allow create, update: if isAppNamespace(appId) && isValidIdDoc(request.resource.data);
+        allow delete: if isAppNamespace(appId);
+      }
+
+      match /jenis_potongan/{itemId} {
+        allow read: if isAppNamespace(appId);
+        allow create, update: if isAppNamespace(appId) && isValidIdDoc(request.resource.data);
+        allow delete: if isAppNamespace(appId);
+      }
+
+      match /period_deductions/{deductionId} {
+        allow read: if isAppNamespace(appId);
+        allow create, update: if isAppNamespace(appId) && isValidIdDoc(request.resource.data);
+        allow delete: if isAppNamespace(appId);
+      }
+
+      match /config/{configId} {
+        allow read: if isAppNamespace(appId);
+        allow create, update: if isAppNamespace(appId) && isValidIdDoc(request.resource.data);
+        allow delete: if isAppNamespace(appId);
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

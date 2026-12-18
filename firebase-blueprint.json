@@ -1,0 +1,248 @@
+{
+  "collections": {
+    "employees": {
+      "description": "Daftar karyawan beserta template biometrik SFace 128-d, backup legacy, dan metadata enrollment",
+      "fields": {
+        "id": "string",
+        "nik": "string",
+        "nama": "string",
+        "jabatan": "string",
+        "departemen": "string",
+        "statusKaryawan": "string",
+        "gajiPokok": "number",
+        "tunjanganJabatan": "number",
+        "tunjanganTransport": "number",
+        "tunjanganMakan": "number",
+        "tanggalMasuk": "string",
+        "facePhoto": "string",
+        "faceEmbedding": "string",
+        "faceSamples": "array",
+        "biometricMetadata": "object",
+        "legacyFacePhotoBackup": "string",
+        "legacyFaceEmbeddingBackup": "string"
+      }
+    },
+    "attendance": {
+      "description": "Data presensi harian karyawan beserta metadata verifikasi biometrik dan sinkronisasi offline",
+      "fields": {
+        "id": "string",
+        "nik": "string",
+        "nama": "string",
+        "timestamp": "string",
+        "tanggal": "string",
+        "jamMasuk": "string",
+        "jamKeluar": "string",
+        "jamIstirahat": "string",
+        "jamKembali": "string",
+        "jamKerja": "number",
+        "istirahat": "number",
+        "totalJamKerja": "number",
+        "status": "string",
+        "lemburIstirahat": "number",
+        "kategoriIjin": "string",
+        "keterangan": "string",
+        "jamLembur": "number",
+        "biometricVerification": "object",
+        "syncTransactionId": "string",
+        "syncStatus": "string"
+      }
+    },
+    "biometric_audit_logs": {
+      "description": "Jejak audit biometrik append-only (keberhasilan dan penolakan verifikasi, skor, liveness, model version)",
+      "fields": {
+        "id": "string",
+        "timestamp": "string",
+        "action": "string",
+        "outcome": "string",
+        "employeeId": "string",
+        "nik": "string",
+        "nama": "string",
+        "modelVersion": "string",
+        "similarityScore": "number",
+        "top2Margin": "number",
+        "livenessPassed": "boolean",
+        "livenessScore": "number",
+        "qualityScore": "number",
+        "reasonCode": "string",
+        "message": "string",
+        "deviceInfo": "string",
+        "transactionId": "string"
+      }
+    },
+    "periods": {
+      "description": "Periode rekapitulasi payroll",
+      "fields": {
+        "id": "string",
+        "nama": "string",
+        "tanggalMulai": "string",
+        "tanggalSelesai": "string",
+        "status": "string"
+      }
+    },
+    "users": {
+      "description": "Akun pengguna sistem",
+      "fields": {
+        "id": "string",
+        "nama": "string",
+        "username": "string",
+        "password": "string",
+        "role": "string",
+        "email": "string"
+      }
+    },
+    "holidays": {
+      "description": "Daftar hari libur nasional Indonesia",
+      "fields": {
+        "id": "string",
+        "date": "string",
+        "name": "string",
+        "isManual": "boolean"
+      }
+    },
+    "overtime": {
+      "description": "Catatan jam lembur dan persetujuan",
+      "fields": {
+        "id": "string",
+        "nik": "string",
+        "nama": "string",
+        "tanggal": "string",
+        "jamMulai": "string",
+        "jamSelesai": "string",
+        "durasiJam": "number",
+        "alasan": "string",
+        "status": "string"
+      }
+    },
+    "leave_categories": {
+      "description": "Master kategori cuti dan ijin",
+      "fields": {
+        "id": "string",
+        "kode": "string",
+        "nama": "string",
+        "maksHariPerTahun": "number",
+        "potongCutiTahunan": "boolean"
+      }
+    },
+    "leave_records": {
+      "description": "Pengajuan cuti dan ijin karyawan",
+      "fields": {
+        "id": "string",
+        "nik": "string",
+        "nama": "string",
+        "jabatan": "string",
+        "kategoriCutiId": "string",
+        "kategoriCutiNama": "string",
+        "tanggalMulai": "string",
+        "tanggalSelesai": "string",
+        "jumlahHari": "number",
+        "alasan": "string",
+        "status": "string"
+      }
+    },
+    "mutations": {
+      "description": "Riwayat mutasi jabatan, perpanjangan kontrak, pengangkatan tetap, dan terminasi/resign",
+      "fields": {
+        "id": "string",
+        "employeeId": "string",
+        "nik": "string",
+        "nama": "string",
+        "tanggalEfektif": "string",
+        "jenisMutasi": "string",
+        "statusSebelumnya": "string",
+        "statusBaru": "string",
+        "nomorSk": "string",
+        "alasan": "string"
+      }
+    },
+    "prestasi": {
+      "description": "Catatan prestasi kerja, penghargaan (reward), inovasi, dan sertifikasi karyawan",
+      "fields": {
+        "id": "string",
+        "employeeId": "string",
+        "nik": "string",
+        "nama": "string",
+        "departemen": "string",
+        "jabatan": "string",
+        "judulPrestasi": "string",
+        "kategori": "string",
+        "tanggalPenghargaan": "string",
+        "pemberiPenghargaan": "string",
+        "bentukReward": "string",
+        "nominalBonus": "number",
+        "nomorPiagam": "string",
+        "deskripsi": "string"
+      }
+    },
+    "pelanggaran_sp": {
+      "description": "Catatan pelanggaran disiplin dan penerbitan Surat Peringatan (SP1, SP2, SP3 / Terakhir)",
+      "fields": {
+        "id": "string",
+        "employeeId": "string",
+        "nik": "string",
+        "nama": "string",
+        "departemen": "string",
+        "jabatan": "string",
+        "jenisSanksi": "string",
+        "tingkatPelanggaran": "string",
+        "nomorSurat": "string",
+        "tanggalSurat": "string",
+        "tanggalBerlakuMulai": "string",
+        "tanggalBerlakuSampai": "string",
+        "statusSp": "string",
+        "kronologiPelanggaran": "string",
+        "pasalPelanggaran": "string",
+        "tindakanDisipliner": "string"
+      }
+    },
+    "jenis_potongan": {
+      "description": "Master jenis potongan gaji non-permanen dan koperasi",
+      "fields": {
+        "id": "string",
+        "kode": "string",
+        "nama": "string",
+        "kategori": "string",
+        "isAktif": "boolean"
+      }
+    },
+    "period_deductions": {
+      "description": "Potongan gaji non-permanen per karyawan per periode payroll",
+      "fields": {
+        "id": "string",
+        "nik": "string",
+        "nama": "string",
+        "periodKey": "string",
+        "periodNama": "string",
+        "updatedAt": "string"
+      }
+    },
+    "config": {
+      "description": "Konfigurasi parameter sistem dan profil perusahaan",
+      "documents": {
+        "companyProfile": {
+          "namaPerusahaan": "string",
+          "slogan": "string",
+          "alamat": "string",
+          "telepon": "string",
+          "email": "string",
+          "website": "string",
+          "logoUrl": "string"
+        },
+        "payrollParameters": {
+          "potonganAlpha": "number",
+          "potonganIjin": "number",
+          "potonganSakit": "number",
+          "tarifLembur": "number",
+          "potonganBpjsKetenagakerjaan": "number",
+          "potonganBpjsPensiun": "number",
+          "potonganBpjsKesehatan": "number",
+          "tunjanganSkill": "number",
+          "bonus": "number",
+          "potonganKoperasi": "number",
+          "potonganToko": "number",
+          "potonganTerlambat": "number",
+          "bonusKhusus": "number"
+        }
+      }
+    }
+  }
+}

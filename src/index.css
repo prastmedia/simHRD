@@ -1,0 +1,603 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
+
+@variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  
+  --color-brand-50: #f0f9ff;
+  --color-brand-100: #e0f2fe;
+  --color-brand-200: #bae6fd;
+  --color-brand-300: #7dd3fc;
+  --color-brand-400: #38bdf8;
+  --color-brand-500: #0ea5e9;
+  --color-brand-600: #0284c7;
+  --color-brand-700: #0369a1;
+  --color-brand-800: #075985;
+  --color-brand-900: #0c4a6e;
+  --color-brand-950: #082f49;
+}
+
+/* ========================================================
+   GLOBAL COMPACT TYPOGRAPHY & CONTAINER DENSITY
+   Menyesuaikan skala font & kontainer box agar proporsional,
+   ramping, hemat ruang layar, dan sangat nyaman dipandang mata
+   ======================================================== */
+html {
+  font-size: 13.5px;
+}
+
+@media (min-width: 1280px) {
+  html {
+    font-size: 13px;
+  }
+}
+
+@layer base {
+  body {
+    @apply font-sans bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased transition-colors duration-200;
+  }
+}
+
+/* Penyesuaian kepadatan kontainer box di semua modul */
+.space-y-6 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0.875rem !important; /* ~12-14px hemat ruang vertikal */
+}
+
+.space-y-5 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0.75rem !important;
+}
+
+.gap-6 {
+  gap: 0.75rem !important; /* ~10-12px */
+}
+
+.gap-5 {
+  gap: 0.625rem !important;
+}
+
+.p-6 {
+  padding: 0.875rem 1rem !important; /* dari 24px ke 12-14px agar box lebih ramping */
+}
+
+.p-5 {
+  padding: 0.75rem 0.875rem !important;
+}
+
+.p-8 {
+  padding: 1.125rem !important;
+}
+
+.rounded-2xl {
+  border-radius: 0.75rem !important; /* Lebih ramping & modern */
+}
+
+.rounded-xl {
+  border-radius: 0.625rem !important;
+}
+
+/* Penyesuaian ukuran font heading & judul modul */
+h1.text-2xl, h1[class*="text-2xl"] {
+  font-size: 1.125rem !important;
+  line-height: 1.35 !important;
+}
+
+h2.text-3xl, h2[class*="text-3xl"] {
+  font-size: 1.35rem !important;
+  line-height: 1.2 !important;
+}
+
+h2.text-2xl, h2[class*="text-2xl"] {
+  font-size: 1.1rem !important;
+}
+
+h3.text-base, h3[class*="text-base"], h3.text-lg {
+  font-size: 0.85rem !important;
+  line-height: 1.25rem !important;
+}
+
+/* Penyesuaian form input agar tidak boros ruang */
+input[type="text"]:not([class*="text-"]), 
+input[type="date"]:not([class*="text-"]), 
+input[type="number"]:not([class*="text-"]), 
+select:not([class*="text-"]) {
+  font-size: 0.75rem !important;
+}
+
+/* ========================================================
+   1. AKURASI, SHADOW & AKSEN WARNA ELEMEN PUTIH (MODE LIGHT)
+   Menampilkan aksen warna sekunder (sky/blue/indigo & soft borders)
+   agar kartu, filter bar, dan panel berdimensi elegan dan menarik
+   ======================================================== */
+html:not(.dark) .bg-white {
+  box-shadow: 0 4px 18px -2px rgba(15, 23, 42, 0.08), 
+              0 2px 8px -1px rgba(2, 132, 199, 0.1), 
+              0 0 0 1px rgba(203, 213, 225, 0.85) !important;
+}
+
+/* Aksen garis warna atas pada kartu dan panel utama di Mode Light */
+html:not(.dark) .bg-white.rounded-xl.border:not([class*="border-rose"]):not([class*="border-amber"]):not([class*="border-emerald"]),
+html:not(.dark) .bg-white.rounded-2xl.border:not([class*="border-rose"]):not([class*="border-amber"]):not([class*="border-emerald"]),
+html:not(.dark) .bg-white.shadow-sm.rounded-xl:not([class*="border-rose"]):not([class*="border-amber"]):not([class*="border-emerald"]),
+html:not(.dark) .bg-white.shadow-sm.rounded-2xl:not([class*="border-rose"]):not([class*="border-amber"]):not([class*="border-emerald"]),
+html:not(.dark) .bg-white.shadow-2xs.rounded-xl:not([class*="border-rose"]):not([class*="border-amber"]):not([class*="border-emerald"]) {
+  border-top: 3px solid #0284c7 !important;
+}
+
+html:not(.dark) .bg-white[class*="border-amber"] {
+  border-top: 3px solid #f59e0b !important;
+}
+
+html:not(.dark) .bg-white[class*="border-rose"],
+html:not(.dark) .bg-white[class*="border-red"] {
+  border-top: 3px solid #ef4444 !important;
+}
+
+html:not(.dark) .bg-white[class*="border-emerald"],
+html:not(.dark) .bg-white[class*="border-green"] {
+  border-top: 3px solid #10b981 !important;
+}
+
+/* Aksen garis samping pada panel filter pencarian di Mode Light */
+html:not(.dark) #filter-bar,
+html:not(.dark) [id^="filter-bar"],
+html:not(.dark) .bg-white:has(select[id*="filter"]),
+html:not(.dark) .bg-white:has(input[id*="search"]) {
+  border-left: 4px solid #0284c7 !important;
+}
+
+/* Khusus elemen input dan form seleksi di Mode Light */
+html:not(.dark) input.bg-white,
+html:not(.dark) select.bg-white,
+html:not(.dark) textarea.bg-white {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 
+              0 0 0 1.5px rgba(203, 213, 225, 0.9) !important;
+  color: #0f172a !important;
+}
+
+html:not(.dark) input.bg-white:focus,
+html:not(.dark) select.bg-white:focus,
+html:not(.dark) textarea.bg-white:focus {
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.3), 
+              0 1px 4px rgba(14, 165, 233, 0.2),
+              0 0 0 1.5px #0284c7 !important;
+  border-color: #0284c7 !important;
+}
+
+/* Hindari stacking shadow berlebih pada elemen tabular atau teks */
+html:not(.dark) td.bg-white,
+html:not(.dark) th.bg-white,
+html:not(.dark) tr.bg-white,
+html:not(.dark) span.bg-white,
+html:not(.dark) option.bg-white,
+html:not(.dark) p.bg-white {
+  box-shadow: none !important;
+}
+
+/* Badge status warna-warni yang cerah, kontras, dan menarik di Mode Light */
+html:not(.dark) .bg-emerald-50, 
+html:not(.dark) .bg-emerald-100 {
+  background-color: #d1fae5 !important;
+  color: #065f46 !important;
+  border: 1px solid #6ee7b7 !important;
+}
+html:not(.dark) .bg-amber-50, 
+html:not(.dark) .bg-amber-100 {
+  background-color: #fef3c7 !important;
+  color: #92400e !important;
+  border: 1px solid #fcd34d !important;
+}
+html:not(.dark) .bg-rose-50, 
+html:not(.dark) .bg-rose-100, 
+html:not(.dark) .bg-red-50, 
+html:not(.dark) .bg-red-100 {
+  background-color: #ffe4e6 !important;
+  color: #9f1239 !important;
+  border: 1px solid #fda4af !important;
+}
+html:not(.dark) .bg-blue-50, 
+html:not(.dark) .bg-blue-100, 
+html:not(.dark) .bg-sky-50, 
+html:not(.dark) .bg-sky-100 {
+  background-color: #e0f2fe !important;
+  color: #075985 !important;
+  border: 1px solid #7dd3fc !important;
+}
+html:not(.dark) .bg-indigo-50, 
+html:not(.dark) .bg-indigo-100, 
+html:not(.dark) .bg-purple-50, 
+html:not(.dark) .bg-purple-100 {
+  background-color: #ede9fe !important;
+  color: #5b21b6 !important;
+  border: 1px solid #c4b5fd !important;
+}
+
+/* ========================================================
+   DARK MODE TEXT, INPUT, & BADGE HIGH-CONTRAST RULES
+   Menjamin kenyamanan mata manusia: teks terang di latar gelap,
+   input form terbaca jelas, dan tidak ada teks tersembunyi.
+   ======================================================== */
+.dark input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+.dark select,
+.dark textarea {
+  background-color: #1e293b !important; /* slate-800 */
+  color: #f8fafc !important; /* slate-50 */
+  border-color: #334155 !important; /* slate-700 */
+}
+
+.dark input:focus,
+.dark select:focus,
+.dark textarea:focus {
+  background-color: #0f172a !important; /* slate-900 */
+  color: #ffffff !important;
+  border-color: #38bdf8 !important; /* brand-400 */
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25) !important;
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #94a3b8 !important; /* slate-400 */
+}
+
+.dark option {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+}
+
+/* Badge status kontras tinggi di Mode Dark */
+.dark .bg-emerald-50, 
+.dark .bg-emerald-100 {
+  background-color: rgba(6, 78, 59, 0.5) !important;
+  color: #6ee7b7 !important;
+  border: 1px solid rgba(16, 185, 129, 0.4) !important;
+}
+.dark .bg-amber-50, 
+.dark .bg-amber-100 {
+  background-color: rgba(120, 53, 15, 0.5) !important;
+  color: #fcd34d !important;
+  border: 1px solid rgba(245, 158, 11, 0.4) !important;
+}
+.dark .bg-rose-50, 
+.dark .bg-rose-100, 
+.dark .bg-red-50, 
+.dark .bg-red-100 {
+  background-color: rgba(136, 19, 55, 0.5) !important;
+  color: #fda4af !important;
+  border: 1px solid rgba(244, 63, 94, 0.4) !important;
+}
+.dark .bg-blue-50, 
+.dark .bg-blue-100, 
+.dark .bg-sky-50, 
+.dark .bg-sky-100 {
+  background-color: rgba(12, 74, 110, 0.5) !important;
+  color: #7dd3fc !important;
+  border: 1px solid rgba(14, 165, 233, 0.4) !important;
+}
+.dark .bg-indigo-50, 
+.dark .bg-indigo-100, 
+.dark .bg-purple-50, 
+.dark .bg-purple-100 {
+  background-color: rgba(76, 29, 149, 0.5) !important;
+  color: #c4b5fd !important;
+  border: 1px solid rgba(139, 92, 246, 0.4) !important;
+}
+.dark .bg-slate-100 {
+  background-color: rgba(30, 41, 59, 0.7) !important;
+  color: #cbd5e1 !important;
+  border: 1px solid rgba(71, 85, 105, 0.4) !important;
+}
+
+/* ========================================================
+   2. SISTEM TABEL PADAT, GRID BORDER & HEADER BERWARNA
+   - Kolom & baris dipadatkan agar pas & muat dalam satu layar
+   - Mode Light: Header tabel berwarna (Royal Blue - Ocean Gradient)
+   - Border jelas pada setiap tabel & kolom (vertikal & horizontal)
+   - Sticky table header untuk navigasi spreadsheet yang nyaman
+   ======================================================== */
+
+/* Pembungkus tabel dengan scroll internal agar muat satu layar */
+.overflow-x-auto {
+  max-height: min(65vh, 640px);
+  overflow-y: auto !important;
+  scrollbar-gutter: stable;
+  border-radius: 0.5rem;
+}
+
+/* Aksen garis atas pada frame tabel di Mode Light */
+html:not(.dark) .overflow-x-auto,
+html:not(.dark) div.overflow-hidden:has(table) {
+  border-top: 3.5px solid #1d4ed8 !important;
+}
+
+/* Tabel dasar: Grid border teratur */
+table {
+  width: 100% !important;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  border: 1.5px solid #cbd5e1 !important; /* slate-300 */
+}
+
+.dark table {
+  border: 1.5px solid #334155 !important; /* slate-700 */
+}
+
+/* Header Kolom: Sticky & Berwarna */
+table thead {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 20 !important;
+}
+
+/* --- MODE LIGHT: HEADER TABEL BERWARNA MEWAH & VIBRAN --- */
+html:not(.dark) table thead tr th {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 20 !important;
+  padding-top: 0.42rem !important; /* ~6.5px */
+  padding-bottom: 0.42rem !important;
+  padding-left: 0.5rem !important; /* ~8px */
+  padding-right: 0.5rem !important;
+  font-size: 0.7rem !important; /* 11.2px */
+  font-weight: 800 !important;
+  line-height: 1rem !important;
+  letter-spacing: 0.035em !important;
+  text-transform: uppercase !important;
+  background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 55%, #0284c7 100%) !important;
+  color: #ffffff !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.22) !important;
+  border-bottom: 3px solid #0284c7 !important;
+  white-space: nowrap !important;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.35);
+  box-shadow: 0 2px 4px rgba(30, 58, 138, 0.15);
+}
+
+/* Icon sort dan SVG di dalam th header tabel Mode Light */
+html:not(.dark) table thead tr th svg,
+html:not(.dark) table thead tr th div svg {
+  color: #bae6fd !important; /* Sky-200 / cyan cerah */
+}
+
+/* Hover interaktif pada header tabel */
+html:not(.dark) table thead tr th:hover {
+  background: linear-gradient(135deg, #172554 0%, #1e40af 55%, #0369a1 100%) !important;
+}
+
+/* Th dengan teks khusus (seperti Alpha / Potongan) pada header Mode Light agar tetap kontras */
+html:not(.dark) table thead tr th[class*="text-rose"],
+html:not(.dark) table thead tr th[class*="text-red"] {
+  color: #fecdd3 !important; /* Soft rose highlight */
+}
+html:not(.dark) table thead tr th[class*="text-amber"] {
+  color: #fef08a !important; /* Soft gold highlight */
+}
+
+html:not(.dark) table thead tr th:last-child {
+  border-right: none !important;
+}
+
+/* --- MODE DARK: HEADER TABEL --- */
+.dark table thead tr th {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 20 !important;
+  padding-top: 0.38rem !important;
+  padding-bottom: 0.38rem !important;
+  padding-left: 0.5rem !important;
+  padding-right: 0.5rem !important;
+  font-size: 0.6875rem !important;
+  font-weight: 700 !important;
+  line-height: 0.95rem !important;
+  letter-spacing: 0.03em;
+  background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%) !important;
+  color: #38bdf8 !important; /* Light sky blue */
+  border-right: 1px solid #334155 !important;
+  border-bottom: 2.5px solid #0284c7 !important;
+  white-space: nowrap !important;
+}
+
+.dark table thead tr th:last-child {
+  border-right: none !important;
+}
+
+/* Baris & Sel Tabel: Padat, Rapi, & Berborder Kolom */
+table tbody tr td {
+  padding-top: 0.34rem !important; /* ~5.5px */
+  padding-bottom: 0.34rem !important;
+  padding-left: 0.5rem !important; /* ~8px */
+  padding-right: 0.5rem !important;
+  font-size: 0.75rem !important; /* 12px */
+  line-height: 1.15rem !important;
+  border-right: 1px solid #e2e8f0 !important; /* Border kolom vertikal */
+  border-bottom: 1px solid #e2e8f0 !important; /* Border baris horizontal */
+  vertical-align: middle;
+}
+
+.dark table tbody tr td {
+  border-right: 1px solid #1e293b !important;
+  border-bottom: 1px solid #1e293b !important;
+}
+
+table tbody tr td:last-child {
+  border-right: none !important;
+}
+
+/* Light Mode: Kolom nomor urut (pertama) beraksen biru seperti buku kas */
+html:not(.dark) table tbody tr td:first-child {
+  font-weight: 700;
+  color: #0369a1;
+  background-color: rgba(240, 249, 255, 0.45);
+  border-right: 1px solid #cbd5e1 !important;
+}
+
+/* Alternating zebra row untuk kenyamanan membaca di tabel padat */
+html:not(.dark) table tbody tr:nth-child(even) {
+  background-color: #f8fafc !important;
+}
+
+.dark table tbody tr:nth-child(even) {
+  background-color: rgba(15, 23, 42, 0.35);
+}
+
+/* Row hover di Light Mode: Highlight biru langit segar & aksen teks */
+html:not(.dark) table tbody tr:hover td {
+  background-color: #e0f2fe !important; /* sky-100 hover */
+  color: #0c4a6e !important;
+}
+
+.dark table tbody tr:hover {
+  background-color: rgba(30, 41, 59, 0.6) !important;
+}
+
+/* Footer & Total/Summary Rows di Light Mode */
+html:not(.dark) table tfoot tr td,
+html:not(.dark) table tr.table-total td,
+html:not(.dark) table tr.table-summary td {
+  background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%) !important;
+  color: #166534 !important;
+  font-weight: 800 !important;
+  border-top: 2px solid #10b981 !important;
+}
+
+/* Footer & Total/Summary Rows di Dark Mode */
+.dark table tfoot tr td,
+.dark table tr.table-total td,
+.dark table tr.table-summary td {
+  background: linear-gradient(180deg, #064e3b 0%, #022c22 100%) !important;
+  color: #6ee7b7 !important;
+  font-weight: 800 !important;
+  border-top: 2px solid #059669 !important;
+}
+
+/* Tombol aksi & badge di dalam sel tabel agar tetap proporsional & interaktif */
+table tbody tr td button {
+  padding-top: 0.2rem !important;
+  padding-bottom: 0.2rem !important;
+  padding-left: 0.38rem !important;
+  padding-right: 0.38rem !important;
+  font-size: 0.6875rem !important;
+  border-radius: 0.375rem;
+  transition: all 0.15s ease-in-out;
+}
+
+html:not(.dark) table tbody tr td button:hover {
+  transform: scale(1.06);
+}
+
+table tbody tr td span[class*="rounded"] {
+  padding-top: 0.1rem !important;
+  padding-bottom: 0.1rem !important;
+  padding-left: 0.4rem !important;
+  padding-right: 0.4rem !important;
+  font-size: 0.65rem !important;
+  line-height: 0.95rem !important;
+}
+
+/* Print View override */
+@media print {
+  .overflow-x-auto {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  table thead {
+    position: static !important;
+  }
+  table thead tr th {
+    position: static !important;
+  }
+  html:not(.dark) .bg-white {
+    box-shadow: none !important;
+  }
+}
+
+/* ========================================================
+   3. GLOBAL HIGH-CONTRAST 3D SOLID BLACK & WHITE SCROLLBAR
+   - Ukuran diperbesar (16px) di semua modul, semua tabel, & modal
+   - Warna Hitam & Putih Solid yang sangat kontras
+   - Efek Bevel & Shadow 3D timbul agar sangat mudah dilihat mata
+   ======================================================== */
+* {
+  scrollbar-width: auto;
+  scrollbar-color: #111111 #ffffff;
+}
+
+.dark * {
+  scrollbar-color: #ffffff #09090b;
+}
+
+::-webkit-scrollbar {
+  width: 16px !important;
+  height: 16px !important;
+}
+
+/* Track Putih Solid dengan Inner 3D Cekung (Inset Shadow) */
+::-webkit-scrollbar-track {
+  background-color: #ffffff !important;
+  border: 2px solid #0f172a !important;
+  border-radius: 8px !important;
+  box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.35),
+              inset -2px -2px 4px rgba(255, 255, 255, 0.9) !important;
+}
+
+/* Thumb Hitam Solid dengan Efek 3D Timbul (Bevel & Drop Shadow) */
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(145deg, #27272a 0%, #09090b 55%, #000000 100%) !important;
+  border: 2px solid #ffffff !important;
+  border-radius: 8px !important;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.55),
+              inset 2px 2px 3px rgba(255, 255, 255, 0.45),
+              inset -2px -2px 4px rgba(0, 0, 0, 0.9) !important;
+  min-height: 40px !important;
+  min-width: 40px !important;
+  cursor: pointer !important;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(145deg, #3f3f46 0%, #18181b 50%, #000000 100%) !important;
+  border: 2px solid #ffffff !important;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.75),
+              inset 2px 2px 4px rgba(255, 255, 255, 0.65),
+              inset -2px -2px 4px rgba(0, 0, 0, 0.95) !important;
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: #000000 !important;
+  box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.9) !important;
+}
+
+::-webkit-scrollbar-corner {
+  background-color: #0f172a !important;
+  border: 1px solid #ffffff !important;
+}
+
+/* Dark Mode: Track Hitam Solid & Thumb Putih Solid 3D Timbul (Tetap Hitam Putih Kontras Tinggi) */
+.dark ::-webkit-scrollbar-track {
+  background-color: #09090b !important;
+  border: 2px solid #ffffff !important;
+  border-radius: 8px !important;
+  box-shadow: inset 2px 2px 6px rgba(0, 0, 0, 0.85),
+              inset -1px -1px 3px rgba(255, 255, 255, 0.2) !important;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 55%, #cbd5e1 100%) !important;
+  border: 2px solid #000000 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.8),
+              inset 2px 2px 3px rgba(255, 255, 255, 1),
+              inset -2px -2px 4px rgba(15, 23, 42, 0.45) !important;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #ffffff !important;
+  border: 2px solid #000000 !important;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.55),
+              inset 2px 2px 4px rgba(255, 255, 255, 1),
+              inset -2px -2px 4px rgba(15, 23, 42, 0.55) !important;
+}
+
+.dark ::-webkit-scrollbar-corner {
+  background-color: #ffffff !important;
+  border: 1px solid #000000 !important;
+}
