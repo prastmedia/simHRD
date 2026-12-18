@@ -62,6 +62,16 @@ async function prepareUserDocument(id: string, incoming: Record<string, unknown>
   return next;
 }
 
+function assertSameOrigin(req: Request, res: Response): boolean {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try {
+    if (new URL(origin).host === req.headers.host) return true;
+  } catch { /* reject malformed origin */ }
+  res.status(403).json({ error: 'Origin tidak diizinkan.' });
+  return false;
+}
+
 async function authenticatedUser(req: Request, res: Response): Promise<SafeUser | null> {
   const user = await getSessionUser(req);
   if (!user) {
@@ -118,6 +128,7 @@ export function registerDocumentRoutes(app: Express): void {
   });
 
   app.put('/api/data/:collection/:id', async (req, res) => {
+    if (!assertSameOrigin(req, res)) return;
     try {
       const user = await authenticatedUser(req, res);
       if (!user) return;
@@ -144,6 +155,7 @@ export function registerDocumentRoutes(app: Express): void {
   });
 
   app.delete('/api/data/:collection/:id', async (req, res) => {
+    if (!assertSameOrigin(req, res)) return;
     try {
       const user = await authenticatedUser(req, res);
       if (!user) return;
