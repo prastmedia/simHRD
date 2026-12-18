@@ -7,6 +7,7 @@ import dotenv from 'dotenv';
 
 import verifySyncHandler from './api/attendance/verify-sync.ts';
 import { checkDatabaseReady } from './server/db.ts';
+import { registerAuthRoutes } from './server/auth.ts';
 
 dotenv.config();
 
@@ -15,6 +16,9 @@ async function startServer() {
   const PORT = Number(process.env.PORT || 3000);
 
   app.use(express.json({ limit: '15mb' }));
+
+  // Server-side authentication backed by MariaDB; no client-side password checks.
+  registerAuthRoutes(app);
 
   // Initialize Gemini API client on server-side with custom User-Agent
   const getGeminiClient = () => {
