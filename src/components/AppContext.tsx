@@ -92,7 +92,7 @@ interface AppContextProps {
   
   // Auth state & actions
   isAuthenticated: boolean;
-  login: (username: string, password: string) => boolean;
+  login: (username: string, password: string) => Promise<boolean>;
   logout: () => void;
   
   // User Management
@@ -322,9 +322,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, []);
 
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    return localStorage.getItem('hr_is_authenticated') === 'true';
-  });
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+
+  // Restore only a server-validated HttpOnly session. localStorage is never an authentication authority.
+  useEffect(() => {
+    let active = true;
+    fetch('/api/auth/me', { credentials: 'same-origin' })
+      .then(async response => response.ok ? response.json() : null)
+      .then(result => {
+        if (!active) return;
+        if (result?.authenticated && result.user) {
+          setCurrentUserInternal(result.user as UserAccount);
+          setIsAuthenticated(true);
+        } else {
+          setIsAuthenticated(false);
+        }
+      })
+      .catch(() => { if (active) setIsAuthenticated(false); });
+    localStorage.removeItem('hr_is_authenticated');
+    return () => { active = false; };
+  }, []);
 
   const [users, setUsers] = useState<UserAccount[]>(() => {
     const saved = localStorage.getItem('hr_kra_users');
@@ -772,7 +789,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Sync basic UI states to local storage
   useEffect(() => {
-    localStorage.setItem('hr_is_authenticated', String(isAuthenticated));
+    // Compatibility cleanup only; this flag must never restore a session.
+    localStorage.removeItem('hr_is_authenticated');
   }, [isAuthenticated]);
 
   useEffect(() => {
@@ -1856,25 +1874,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Auth Actions
-  const login = (username: string, password: string): boolean => {
-    const found = users.find(
-      u => u.username?.toLowerCase() === username.toLowerCase() && u.password === password
-    );
-    if (found) {
-      setCurrentUserInternal(found);
+  const login = async (username: string, password: string): Promise<boolean> => {
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      if (!response.ok) return false;
+      const result = await response.json();
+      if (!result?.success || !result.user) return false;
+      const authenticatedUser = result.user as UserAccount;
+      delete authenticatedUser.password;
+      setCurrentUserInternal(authenticatedUser);
       setIsAuthenticated(true);
-      if (found.role === 'Karyawan') {
-        setActiveTab('dashboard_personal');
-      } else {
-        setActiveTab('dashboard');
-      }
+      setActiveTab(authenticatedUser.role === 'Karyawan' ? 'dashboard_personal' : 'dashboard');
       return true;
+    } catch {
+      return false;
     }
-    return false;
   };
 
-  const logout = () => {
-    setIsAuthenticated(false);
+  const logout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+    } finally {
+      setIsAuthenticated(false);
+      localStorage.removeItem('hr_is_authenticated');
+    }
   };
 
   // User Management
