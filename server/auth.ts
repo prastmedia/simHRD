@@ -12,7 +12,7 @@ function deriveKey(password: string, salt: Buffer, keyLength: number, options?: 
 const SESSION_COOKIE = 'hrd_session';
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
-type SafeUser = {
+export type SafeUser = {
   id: string;
   email: string;
   username: string;
@@ -103,7 +103,7 @@ async function ensureBootstrapAdmin(): Promise<void> {
   );
 }
 
-async function getSessionUser(req: Request): Promise<SafeUser | null> {
+export async function getSessionUser(req: Request): Promise<SafeUser | null> {
   const token = readCookie(req, SESSION_COOKIE);
   if (!token || !/^[a-f0-9]{64}$/i.test(token)) return null;
   const db = getDatabasePool();
