@@ -48,7 +48,7 @@ async function hashUserPassword(password: string): Promise<string> {
 async function prepareUserDocument(id: string, incoming: Record<string, unknown>, merge: boolean): Promise<Record<string, unknown>> {
   const store = getDocumentStore();
   const existing = merge ? await store.get<Record<string, unknown>>('users', id) : null;
-  const next = { ...(existing?.data || {}), ...incoming, id };
+  const next: Record<string, unknown> = { ...(existing?.data || {}), ...incoming, id };
   const suppliedPassword = typeof incoming.password === 'string' ? incoming.password : '';
   if (suppliedPassword) {
     if (suppliedPassword.length < 10 || suppliedPassword.length > 1024) {
