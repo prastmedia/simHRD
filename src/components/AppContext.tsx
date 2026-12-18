@@ -20,7 +20,7 @@ import {
   testFirestoreConnection,
   generateUniqueDocId
 } from '../firebase';
-import { getDocs, setDoc as firestoreSetDoc, deleteDoc, onSnapshot } from '../lib/hrdDataClient';
+import { getDocs, setDoc as firestoreSetDoc, deleteDoc, onSnapshot, notifyAuthChanged } from '../lib/hrdDataClient';
 
 const cleanUndefined = (obj: any): any => {
   if (obj === null || obj === undefined) {
@@ -338,6 +338,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (result?.authenticated && result.user) {
           setCurrentUserInternal(result.user as UserAccount);
           setIsAuthenticated(true);
+          notifyAuthChanged();
         } else {
           setIsAuthenticated(false);
         }
@@ -1894,6 +1895,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       delete authenticatedUser.password;
       setCurrentUserInternal(authenticatedUser);
       setIsAuthenticated(true);
+      notifyAuthChanged();
       setActiveTab(authenticatedUser.role === 'Karyawan' ? 'dashboard_personal' : 'dashboard');
       return true;
     } catch {
@@ -1906,6 +1908,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
     } finally {
       setIsAuthenticated(false);
+      notifyAuthChanged();
       localStorage.removeItem('hr_is_authenticated');
     }
   };
