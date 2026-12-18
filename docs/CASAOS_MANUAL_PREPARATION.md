@@ -49,7 +49,9 @@ The final deployment will need these variables in the CasaOS/Compose environment
 - `DB_NAME=hrd`
 - `DB_USER=hrd_app`
 - `DB_PASSWORD=<the password created above>`
-- `HRD_SESSION_SECRET=<at least 32 random bytes, encoded as hex>`
+- `HRD_BOOTSTRAP_ADMIN_USERNAME=<initial administrator username>` (first startup only)
+- `HRD_BOOTSTRAP_ADMIN_PASSWORD=<strong password, at least 14 characters>` (first startup only)
+- `HRD_BOOTSTRAP_ADMIN_NAME=<administrator display name>` (optional)
 
 Generate a session secret on a trusted machine with:
 
@@ -81,5 +83,6 @@ it does not import or seed employee or payroll data.
 - Do not delete, recreate, or move the existing MariaDB data volume.
 - Do not deploy the current branch as a production HRD service yet.
 - Do not use the old prototype `admin/admin` credential in production.
+- The current server authentication endpoints are a foundation only; the existing browser login and Firestore data layer have not yet been replaced. Do not expose this build as the operational HRD application.
 - Do not copy plaintext legacy passwords into MariaDB.
 - Do not change payroll formulas or employee-specific salary configuration.
