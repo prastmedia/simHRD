@@ -21,14 +21,14 @@ interface HrdQuerySnapshot<T = Record<string, unknown>> {
 interface HrdDocumentSnapshot<T = Record<string, unknown>> {
   id: string;
   exists: () => boolean;
-  data: () => T | undefined;
+  data: () => T;
 }
 
 function documentSnapshot<T>(value: { id: string; data: T } | null): HrdDocumentSnapshot<T> {
   return {
     id: value?.id || '',
     exists: () => value !== null,
-    data: () => value?.data,
+    data: () => (value?.data ?? {}) as T,
   };
 }
 function querySnapshot<T>(values: Array<{ id: string; data: T }>): HrdQuerySnapshot<T> {
@@ -65,9 +65,11 @@ export async function setDoc(ref: HrdDocumentReference, data: Record<string, unk
 export async function deleteDoc(ref: HrdDocumentReference): Promise<void> {
   await requestJson(`/api/data/${encodeURIComponent(ref.collectionName)}/${encodeURIComponent(ref.documentId)}`, { method: 'DELETE' });
 }
+export function onSnapshot(ref: HrdCollectionReference, next: (snapshot: HrdQuerySnapshot) => void, error?: (reason: Error) => void): () => void;
+export function onSnapshot(ref: HrdDocumentReference, next: (snapshot: HrdDocumentSnapshot) => void, error?: (reason: Error) => void): () => void;
 export function onSnapshot(
   ref: HrdReference,
-  next: (snapshot: HrdQuerySnapshot | HrdDocumentSnapshot) => void,
+  next: (snapshot: any) => void,
   error?: (reason: Error) => void,
 ): () => void {
   let active = true;
