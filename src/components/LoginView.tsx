@@ -25,7 +25,7 @@ export default function LoginView() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!username.trim() || !password.trim()) {
       setError('Username dan password wajib diisi.');
@@ -35,13 +35,13 @@ export default function LoginView() {
     setLoading(true);
     setError('');
 
-    setTimeout(() => {
-      const success = login(username, password);
-      setLoading(false);
-      if (!success) {
-        setError('Username atau password salah. Silakan periksa kembali kredensial Anda.');
-      }
-    }, 600);
+    const success = await login(username, password);
+    setLoading(false);
+    if (!success) {
+      setError('Username atau password salah, atau layanan server HRD belum tersedia. Silakan periksa kembali kredensial Anda.');
+    } else {
+      setPassword('');
+    }
   };
 
   return (
