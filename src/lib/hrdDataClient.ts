@@ -66,6 +66,12 @@ export async function setDoc(ref: HrdDocumentReference, data: Record<string, unk
 export async function deleteDoc(ref: HrdDocumentReference): Promise<void> {
   await requestJson(`/api/data/${encodeURIComponent(ref.collectionName)}/${encodeURIComponent(ref.documentId)}`, { method: 'DELETE' });
 }
+const activeListeners = new Set<() => void>();
+
+export function notifyAuthChanged(): void {
+  activeListeners.forEach(refresh => refresh());
+}
+
 export function onSnapshot(ref: HrdCollectionReference, next: (snapshot: HrdQuerySnapshot) => void, error?: (reason: Error) => void): () => void;
 export function onSnapshot(ref: HrdDocumentReference, next: (snapshot: HrdDocumentSnapshot) => void, error?: (reason: Error) => void): () => void;
 export function onSnapshot(
@@ -75,9 +81,10 @@ export function onSnapshot(
 ): () => void {
   let active = true;
   let busy = false;
+  let pausedForAuth = false;
   let timer: ReturnType<typeof setInterval> | undefined;
   const poll = async () => {
-    if (!active || busy) return;
+    if (!active || busy || pausedForAuth) return;
     busy = true;
     try {
       if (ref.kind === 'collection') {
@@ -90,15 +97,26 @@ export function onSnapshot(
         if (active) next(documentSnapshot(result.document));
       }
     } catch (reason) {
-      if (active) error?.(reason instanceof Error ? reason : new Error(String(reason)));
+      const message = reason instanceof Error ? reason.message : String(reason);
+      if (message.includes('(401)') || message.includes('(403)')) {
+        pausedForAuth = true;
+      } else if (active) {
+        error?.(reason instanceof Error ? reason : new Error(message));
+      }
     } finally {
       busy = false;
     }
   };
+  const refresh = () => {
+    pausedForAuth = false;
+    void poll();
+  };
+  activeListeners.add(refresh);
   void poll();
   timer = setInterval(() => { void poll(); }, 5000);
   return () => {
     active = false;
+    activeListeners.delete(refresh);
     if (timer) clearInterval(timer);
   };
 }
