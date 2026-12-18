@@ -11,7 +11,6 @@ import {
   clearOfflineQueueForTesting
 } from '../lib/biometric/offlineQueue';
 import {
-  db,
   handleFirestoreError,
   OperationType,
   getAppCollection,
@@ -21,13 +20,7 @@ import {
   testFirestoreConnection,
   generateUniqueDocId
 } from '../firebase';
-import { 
-  doc, 
-  getDocs,
-  setDoc as firestoreSetDoc, 
-  deleteDoc, 
-  onSnapshot 
-} from 'firebase/firestore';
+import { getDocs, setDoc as firestoreSetDoc, deleteDoc, onSnapshot } from '../lib/hrdDataClient';
 
 const cleanUndefined = (obj: any): any => {
   if (obj === null || obj === undefined) {
