@@ -93,7 +93,7 @@ async function ensureBootstrapAdmin(): Promise<void> {
     role: 'Admin',
   });
   await db.execute(
-    "INSERT IGNORE INTO hrd_documents (collection_name, document_id, payload) VALUES ('users', ?, CAST(? AS JSON))",
+    "INSERT IGNORE INTO hrd_documents (collection_name, document_id, payload) VALUES ('users', ?, ?)",
     [id, payload],
   );
 }
