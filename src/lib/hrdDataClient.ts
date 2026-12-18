@@ -43,7 +43,7 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
     headers: { ...(init?.body ? { 'Content-Type': 'application/json' } : {}), ...init?.headers },
   });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.error || `Permintaan data gagal (${response.status}).`);
+  if (!response.ok) throw new Error(`${body.error || 'Permintaan data gagal.'} (HTTP ${response.status})`);
   return body as T;
 }
 
@@ -98,7 +98,7 @@ export function onSnapshot(
       }
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : String(reason);
-      if (message.includes('(401)') || message.includes('(403)')) {
+      if (message.includes('(HTTP 401)') || message.includes('(HTTP 403)')) {
         pausedForAuth = true;
       } else if (active) {
         error?.(reason instanceof Error ? reason : new Error(message));
