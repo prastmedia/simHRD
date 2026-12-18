@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS hrd_sessions (
 CREATE TABLE IF NOT EXISTS hrd_used_nonces (
   nonce_hash CHAR(64) NOT NULL,
   transaction_id VARCHAR(191) NOT NULL,
+  payload_hash CHAR(64) NOT NULL,
   created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   PRIMARY KEY (nonce_hash),
   UNIQUE KEY uq_hrd_used_nonces_transaction (transaction_id),
