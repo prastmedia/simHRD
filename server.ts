@@ -7,7 +7,7 @@ import dotenv from 'dotenv';
 
 import verifySyncHandler from './api/attendance/verify-sync.ts';
 import { checkDatabaseReady } from './server/db.ts';
-import { registerAuthRoutes } from './server/auth.ts';
+import { registerAuthRoutes, getSessionUser } from './server/auth.ts';
 import { registerDocumentRoutes } from './server/document-routes.ts';
 
 dotenv.config();
@@ -21,6 +21,17 @@ async function startServer() {
   // Server-side authentication backed by MariaDB; no client-side password checks.
   registerAuthRoutes(app);
   registerDocumentRoutes(app);
+
+  // AI endpoints must never be publicly callable.
+  app.use('/api/ai', async (req, res, next) => {
+    try {
+      const user = await getSessionUser(req);
+      if (!user) return res.status(401).json({ error: 'Sesi login diperlukan.' });
+      return next();
+    } catch {
+      return res.status(503).json({ error: 'Layanan autentikasi belum tersedia.' });
+    }
+  });
 
   // Initialize Gemini API client on server-side with custom User-Agent
   const getGeminiClient = () => {
@@ -99,7 +110,17 @@ async function startServer() {
 
   // API 1B: Offline Attendance Sync Anti-Replay & Hash Integrity Verification
   app.post('/api/attendance/verify-sync', async (req, res) => {
-    return verifySyncHandler(req, res);
+    try {
+      const user = await getSessionUser(req);
+      if (!user) return res.status(401).json({ error: 'Sesi login diperlukan.' });
+      const origin = req.headers.origin;
+      if (origin && new URL(origin).host !== req.headers.host) {
+        return res.status(403).json({ error: 'Origin tidak diizinkan.' });
+      }
+      return verifySyncHandler(req, res);
+    } catch {
+      return res.status(503).json({ error: 'Layanan autentikasi belum tersedia.' });
+    }
   });
 
   // API 2: AI Face ID Biometric Analyzer (Fail-Closed: returns 503 when Gemini is unavailable)
