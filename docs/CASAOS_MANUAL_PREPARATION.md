@@ -1,8 +1,10 @@
 # CasaOS + MariaDB deployment preparation
 
-Status: preparation only. Do not deploy the application to production until the
-server-side authentication, authorized document API, biometric sync persistence,
-and payroll regression acceptance gates are complete.
+Status: migration implementation in progress. Server-side MariaDB authentication,
+a role-restricted document API, and persistent anti-replay storage are now present
+on the migration branch. Do not deploy as the operational HRD service until
+end-to-end authorization, biometric verification, payroll regression, and ARM64
+release checks have passed.
 
 ## Existing host assumptions
 
@@ -83,6 +85,6 @@ it does not import or seed employee or payroll data.
 - Do not delete, recreate, or move the existing MariaDB data volume.
 - Do not deploy the current branch as a production HRD service yet.
 - Do not use the old prototype `admin/admin` credential in production.
-- The current server authentication endpoints are a foundation only; the existing browser login and Firestore data layer have not yet been replaced. Do not expose this build as the operational HRD application.
-- Do not copy plaintext legacy passwords into MariaDB.
+- The browser login now uses the MariaDB-backed server session, and AppContext reads/writes through the authenticated MariaDB API adapter. The migration is still not production-approved: end-to-end testing, fine-grained permission review, biometric server verification, payroll regression, and ARM64 image publication remain outstanding.
+- Do not copy plaintext legacy passwords into MariaDB. New or reset account passwords are hashed server-side.
 - Do not change payroll formulas or employee-specific salary configuration.
