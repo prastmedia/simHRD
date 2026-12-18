@@ -12,7 +12,7 @@ export type HrdReference = HrdCollectionReference | HrdDocumentReference;
 interface HrdDocument<T = Record<string, unknown>> {
   id: string;
   data: () => any;
-  ref: { id: string };
+  ref: HrdDocumentReference;
 }
 interface HrdQuerySnapshot<T = Record<string, unknown>> {
   docs: HrdDocument<T>[];
@@ -22,7 +22,7 @@ interface HrdQuerySnapshot<T = Record<string, unknown>> {
 interface HrdDocumentSnapshot<T = Record<string, unknown>> {
   id: string;
   exists: () => boolean;
-  data: () => T;
+  data: () => any;
 }
 
 function documentSnapshot<T>(value: { id: string; data: T } | null): HrdDocumentSnapshot<T> {
@@ -32,8 +32,8 @@ function documentSnapshot<T>(value: { id: string; data: T } | null): HrdDocument
     data: () => (value?.data ?? {}) as T,
   };
 }
-function querySnapshot<T>(values: Array<{ id: string; data: T }>): HrdQuerySnapshot<T> {
-  const docs = values.map(value => ({ id: value.id, ref: { id: value.id }, data: () => value.data }));
+function querySnapshot<T>(values: Array<{ id: string; data: T }>, collectionName: string): HrdQuerySnapshot<T> {
+  const docs = values.map(value => ({ id: value.id, ref: { kind: 'document' as const, collectionName, documentId: value.id }, data: () => value.data }));
   return { docs, empty: docs.length === 0, forEach: callback => docs.forEach(callback) };
 }
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
@@ -55,7 +55,7 @@ export function doc(_db: unknown, ...segments: string[]): HrdDocumentReference {
 }
 export async function getDocs(ref: HrdCollectionReference): Promise<HrdQuerySnapshot> {
   const result = await requestJson<{ documents: Array<{ id: string; data: Record<string, unknown> }> }>(`/api/data/${encodeURIComponent(ref.collectionName)}`);
-  return querySnapshot(result.documents || []);
+  return querySnapshot(result.documents || [], ref.collectionName);
 }
 export async function setDoc(ref: HrdDocumentReference, data: Record<string, unknown>, options?: { merge?: boolean }): Promise<void> {
   await requestJson(`/api/data/${encodeURIComponent(ref.collectionName)}/${encodeURIComponent(ref.documentId)}`, {
