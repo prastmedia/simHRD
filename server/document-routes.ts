@@ -103,7 +103,7 @@ export function registerDocumentRoutes(app: Express): void {
         return res.status(403).json({ error: 'Anda tidak memiliki akses membaca data ini.' });
       }
       const document = await getDocumentStore().get(collection, req.params.id);
-      if (!document) return res.status(404).json({ error: 'Data tidak ditemukan.' });
+      if (!document) return res.json({ document: null });
       if (user.role === 'Karyawan' && !ownRecord(user, document.data as Record<string, unknown>)) {
         return res.status(403).json({ error: 'Anda hanya dapat membaca data milik sendiri.' });
       }
