@@ -15,8 +15,8 @@ services:
       DB_NAME: hrd
       DB_USER: hrd_app
       DB_PASSWORD: ${HRD_DB_PASSWORD:?Set HRD_DB_PASSWORD in the deployment environment}
-      HRD_BOOTSTRAP_ADMIN_USERNAME: ${HRD_BOOTSTRAP_ADMIN_USERNAME:?Set initial HRD administrator username}
-      HRD_BOOTSTRAP_ADMIN_PASSWORD: ${HRD_BOOTSTRAP_ADMIN_PASSWORD:?Set initial HRD administrator password (14+ characters)}
+      HRD_BOOTSTRAP_ADMIN_USERNAME: ${HRD_BOOTSTRAP_ADMIN_USERNAME:-}
+      HRD_BOOTSTRAP_ADMIN_PASSWORD: ${HRD_BOOTSTRAP_ADMIN_PASSWORD:-}
       HRD_BOOTSTRAP_ADMIN_NAME: ${HRD_BOOTSTRAP_ADMIN_NAME:-Administrator HRD}
     ports:
       - "3000:3000"
