@@ -41,4 +41,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package-lock.json
           git commit -m "build: refresh npm lockfile"
-          git push origin migrasi-casaos-mariadb
+          git pull --rebase origin migrasi-casaos-mariadb
+          git push origin HEAD:migrasi-casaos-mariadb
