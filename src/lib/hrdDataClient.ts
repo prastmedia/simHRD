@@ -11,7 +11,8 @@ export type HrdReference = HrdCollectionReference | HrdDocumentReference;
 
 interface HrdDocument<T = Record<string, unknown>> {
   id: string;
-  data: () => T;
+  data: () => any;
+  ref: { id: string };
 }
 interface HrdQuerySnapshot<T = Record<string, unknown>> {
   docs: HrdDocument<T>[];
@@ -32,7 +33,7 @@ function documentSnapshot<T>(value: { id: string; data: T } | null): HrdDocument
   };
 }
 function querySnapshot<T>(values: Array<{ id: string; data: T }>): HrdQuerySnapshot<T> {
-  const docs = values.map(value => ({ id: value.id, data: () => value.data }));
+  const docs = values.map(value => ({ id: value.id, ref: { id: value.id }, data: () => value.data }));
   return { docs, empty: docs.length === 0, forEach: callback => docs.forEach(callback) };
 }
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
