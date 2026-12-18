@@ -179,19 +179,19 @@ export default async function handler(req: any, res: any) {
   const db = getDatabasePool();
   try {
     await db.execute(
-      'INSERT INTO hrd_used_nonces (nonce_hash, transaction_id) VALUES (?, ?)',
-      [nonceHash, transactionId],
+      'INSERT INTO hrd_used_nonces (nonce_hash, transaction_id, payload_hash) VALUES (?, ?, ?)',
+      [nonceHash, transactionId, result.canonicalHash],
     );
   } catch (error) {
     const code = (error as { code?: string })?.code;
     if (code !== 'ER_DUP_ENTRY') throw error;
     const [rows] = await db.execute(
-      'SELECT nonce_hash, transaction_id FROM hrd_used_nonces WHERE nonce_hash = ? OR transaction_id = ? LIMIT 1',
+      'SELECT nonce_hash, transaction_id, payload_hash FROM hrd_used_nonces WHERE nonce_hash = ? OR transaction_id = ? LIMIT 1',
       [nonceHash, transactionId],
     );
-    const existing = (rows as Array<{ nonce_hash: string; transaction_id: string }>)[0];
+    const existing = (rows as Array<{ nonce_hash: string; transaction_id: string; payload_hash: string }>)[0];
     // Idempotent retry is allowed only for the exact same transaction and nonce.
-    if (!existing || existing.nonce_hash !== nonceHash || existing.transaction_id !== transactionId) {
+    if (!existing || existing.nonce_hash !== nonceHash || existing.transaction_id !== transactionId || existing.payload_hash !== result.canonicalHash) {
       return res.status(409).json({
         success: false,
         code: 'REPLAY_DETECTED',
