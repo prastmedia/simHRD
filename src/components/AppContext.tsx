@@ -286,7 +286,11 @@ const ensureUnifiedCacheNamespace = () => {
         'hr_kra_period_deductions',
         'hr_kra_biometric_audit_logs',
         'hr_kra_company_profile',
-        'hr_kra_db_status'
+        'hr_kra_db_status',
+        'hr_kra_users',
+        'hr_kra_current_user',
+        'hr_kra_users_configured',
+        'hr_is_authenticated'
       ];
       operationalKeys.forEach((k) => localStorage.removeItem(k));
       localStorage.setItem(markerKey, FIREBASE_DB_INFO.storageNamespace);
@@ -794,7 +798,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [isAuthenticated]);
 
   useEffect(() => {
-    localStorage.setItem('hr_kra_current_user', JSON.stringify(currentUser));
+    const { password: _discardedPassword, ...safeCurrentUser } = currentUser;
+    localStorage.setItem('hr_kra_current_user', JSON.stringify(safeCurrentUser));
   }, [currentUser]);
 
   useEffect(() => {
@@ -1912,7 +1917,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...newUserRaw,
       id: generateUniqueDocId('u')
     };
-    const updated = [...users, newUser];
+    const { password: _newPassword, ...safeNewUser } = newUser;
+    const updated = [...users, safeNewUser];
     setUsers(updated);
     localStorage.setItem('hr_kra_users', JSON.stringify(updated));
     setDoc(getAppDoc('users', newUser.id), newUser, { merge: true }).catch((err) => {
@@ -1922,14 +1928,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateUser = (updated: UserAccount) => {
     markUsersConfiguredInDb();
-    const list = users.map(u => u.id === updated.id ? updated : u);
+    const { password: _updatedPassword, ...safeUpdatedUser } = updated;
+    const list = users.map(u => u.id === updated.id ? safeUpdatedUser : u);
     setUsers(list);
     localStorage.setItem('hr_kra_users', JSON.stringify(list));
     setDoc(getAppDoc('users', updated.id), updated, { merge: true }).catch((err) => {
       handleFirestoreError(err, OperationType.WRITE, `apps/${APP_ID}/users/${updated.id}`);
     });
     if (currentUser.id === updated.id) {
-      setCurrentUserInternal(updated);
+      setCurrentUserInternal(safeUpdatedUser);
     }
   };
 
