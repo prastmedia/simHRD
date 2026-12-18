@@ -6,12 +6,13 @@ import { GoogleGenAI, Type } from '@google/genai';
 import dotenv from 'dotenv';
 
 import verifySyncHandler from './api/attendance/verify-sync.ts';
+import { checkDatabaseReady } from './server/db.ts';
 
 dotenv.config();
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT || 3000);
 
   app.use(express.json({ limit: '15mb' }));
 
@@ -66,8 +67,28 @@ async function startServer() {
   };
 
   // API 1: Health check
+  // Liveness: confirms the Node process and HTTP server are responding.
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', time: new Date().toISOString() });
+  });
+
+  // Readiness: confirms the MariaDB connection is available.
+  // Kept separate from liveness so orchestrators can distinguish a live process
+  // from a service that is not yet ready to serve persistent HRD data.
+  app.get('/api/ready', async (_req, res) => {
+    const databaseReady = await checkDatabaseReady();
+    if (!databaseReady) {
+      return res.status(503).json({
+        status: 'not_ready',
+        database: 'unavailable',
+        time: new Date().toISOString(),
+      });
+    }
+    return res.json({
+      status: 'ready',
+      database: 'connected',
+      time: new Date().toISOString(),
+    });
   });
 
   // API 1B: Offline Attendance Sync Anti-Replay & Hash Integrity Verification
