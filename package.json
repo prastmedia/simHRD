@@ -12,7 +12,8 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "verify:sface-model": "node scripts/verify-sface-model.mjs",
-    "verify:payroll": "node scripts/verify-protected-payroll.mjs"
+    "verify:payroll": "node scripts/verify-protected-payroll.mjs",
+    "db:migrate": "node scripts/migrate-mariadb.mjs"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
