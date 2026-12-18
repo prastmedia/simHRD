@@ -1,9 +1,14 @@
 import type { Express, Request, Response } from 'express';
 import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
-import { promisify } from 'node:util';
 import { getDatabasePool } from './db.ts';
 
-const scrypt = promisify(scryptCallback);
+function deriveKey(password: string, salt: Buffer, keyLength: number, options?: { N: number; r: number; p: number; maxmem: number }): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const callback = (error: Error | null, derivedKey: Buffer) => error ? reject(error) : resolve(derivedKey);
+    if (options) scryptCallback(password, salt, keyLength, options, callback);
+    else scryptCallback(password, salt, keyLength, callback);
+  });
+}
 const SESSION_COOKIE = 'hrd_session';
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
@@ -23,7 +28,7 @@ function hashToken(token: string): string {
 
 async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16);
-  const derived = (await scrypt(password, salt, 64)) as Buffer;
+  const derived = await deriveKey(password, salt, 64);
   return `scrypt:16384:8:1:${salt.toString('hex')}:${derived.toString('hex')}`;
 }
 
@@ -33,7 +38,7 @@ async function verifyPassword(password: string, encoded: string): Promise<boolea
   const [, n, r, p, saltHex, hashHex] = parts;
   if (n !== '16384' || r !== '8' || p !== '1' || !/^[a-f0-9]{32}$/i.test(saltHex) || !/^[a-f0-9]{128}$/i.test(hashHex)) return false;
   const expected = Buffer.from(hashHex, 'hex');
-  const actual = (await scrypt(password, Buffer.from(saltHex, 'hex'), expected.length, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 })) as Buffer;
+  const actual = await deriveKey(password, Buffer.from(saltHex, 'hex'), expected.length, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
