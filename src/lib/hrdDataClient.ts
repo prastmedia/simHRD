@@ -1,0 +1,101 @@
+export interface HrdCollectionReference {
+  kind: 'collection';
+  collectionName: string;
+}
+export interface HrdDocumentReference {
+  kind: 'document';
+  collectionName: string;
+  documentId: string;
+}
+export type HrdReference = HrdCollectionReference | HrdDocumentReference;
+
+interface HrdDocument<T = Record<string, unknown>> {
+  id: string;
+  data: () => T;
+}
+interface HrdQuerySnapshot<T = Record<string, unknown>> {
+  docs: HrdDocument<T>[];
+  empty: boolean;
+  forEach: (callback: (document: HrdDocument<T>) => void) => void;
+}
+interface HrdDocumentSnapshot<T = Record<string, unknown>> {
+  id: string;
+  exists: () => boolean;
+  data: () => T | undefined;
+}
+
+function documentSnapshot<T>(value: { id: string; data: T } | null): HrdDocumentSnapshot<T> {
+  return {
+    id: value?.id || '',
+    exists: () => value !== null,
+    data: () => value?.data,
+  };
+}
+function querySnapshot<T>(values: Array<{ id: string; data: T }>): HrdQuerySnapshot<T> {
+  const docs = values.map(value => ({ id: value.id, data: () => value.data }));
+  return { docs, empty: docs.length === 0, forEach: callback => docs.forEach(callback) };
+}
+async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, {
+    ...init,
+    credentials: 'same-origin',
+    headers: { ...(init?.body ? { 'Content-Type': 'application/json' } : {}), ...init?.headers },
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.error || `Permintaan data gagal (${response.status}).`);
+  return body as T;
+}
+
+export function collection(_db: unknown, ...segments: string[]): HrdCollectionReference {
+  return { kind: 'collection', collectionName: segments[segments.length - 1] };
+}
+export function doc(_db: unknown, ...segments: string[]): HrdDocumentReference {
+  return { kind: 'document', collectionName: segments[segments.length - 2], documentId: segments[segments.length - 1] };
+}
+export async function getDocs(ref: HrdCollectionReference): Promise<HrdQuerySnapshot> {
+  const result = await requestJson<{ documents: Array<{ id: string; data: Record<string, unknown> }> }>(`/api/data/${encodeURIComponent(ref.collectionName)}`);
+  return querySnapshot(result.documents || []);
+}
+export async function setDoc(ref: HrdDocumentReference, data: Record<string, unknown>, options?: { merge?: boolean }): Promise<void> {
+  await requestJson(`/api/data/${encodeURIComponent(ref.collectionName)}/${encodeURIComponent(ref.documentId)}`, {
+    method: 'PUT',
+    body: JSON.stringify({ data, merge: options?.merge === true }),
+  });
+}
+export async function deleteDoc(ref: HrdDocumentReference): Promise<void> {
+  await requestJson(`/api/data/${encodeURIComponent(ref.collectionName)}/${encodeURIComponent(ref.documentId)}`, { method: 'DELETE' });
+}
+export function onSnapshot(
+  ref: HrdReference,
+  next: (snapshot: HrdQuerySnapshot | HrdDocumentSnapshot) => void,
+  error?: (reason: Error) => void,
+): () => void {
+  let active = true;
+  let busy = false;
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const poll = async () => {
+    if (!active || busy) return;
+    busy = true;
+    try {
+      if (ref.kind === 'collection') {
+        const snapshot = await getDocs(ref);
+        if (active) next(snapshot);
+      } else {
+        const result = await requestJson<{ document: { id: string; data: Record<string, unknown> } | null }>(
+          `/api/data/${encodeURIComponent(ref.collectionName)}/${encodeURIComponent(ref.documentId)}`,
+        );
+        if (active) next(documentSnapshot(result.document));
+      }
+    } catch (reason) {
+      if (active) error?.(reason instanceof Error ? reason : new Error(String(reason)));
+    } finally {
+      busy = false;
+    }
+  };
+  void poll();
+  timer = setInterval(() => { void poll(); }, 5000);
+  return () => {
+    active = false;
+    if (timer) clearInterval(timer);
+  };
+}
