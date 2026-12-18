@@ -26,3 +26,15 @@ CREATE TABLE IF NOT EXISTS hrd_sessions (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- No employee, user, attendance, payroll, or configuration rows are seeded here.
+
+-- Persistent anti-replay registry for offline biometric attendance sync.
+-- Nonces are hashed before storage; unique constraint protects across restarts
+-- and multiple application replicas.
+CREATE TABLE IF NOT EXISTS hrd_used_nonces (
+  nonce_hash CHAR(64) NOT NULL,
+  transaction_id VARCHAR(191) NOT NULL,
+  created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (nonce_hash),
+  UNIQUE KEY uq_hrd_used_nonces_transaction (transaction_id),
+  INDEX idx_hrd_used_nonces_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
