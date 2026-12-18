@@ -1,0 +1,33 @@
+services:
+  simhrd:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    image: prastmedia/simhrd:arm64
+    container_name: simhrd
+    restart: unless-stopped
+    init: true
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DB_HOST: mariadb
+      DB_PORT: "3306"
+      DB_NAME: hrd
+      DB_USER: hrd_app
+      DB_PASSWORD: ${HRD_DB_PASSWORD:?Set HRD_DB_PASSWORD in the deployment environment}
+      SESSION_SECRET: ${HRD_SESSION_SECRET:?Set a long random SESSION_SECRET}
+    ports:
+      - "3000:3000"
+    networks:
+      - prastmedia_db_network
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+
+networks:
+  prastmedia_db_network:
+    external: true
