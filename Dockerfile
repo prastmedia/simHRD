@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # BuildKit selects the target platform; official Node images support linux/arm64.
-FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS build
+FROM node:22-bookworm-slim AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
