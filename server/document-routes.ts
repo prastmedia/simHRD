@@ -170,8 +170,9 @@ export function registerDocumentRoutes(app: Express): void {
       const user = await authenticatedUser(req, res);
       if (!user) return;
       const collection = req.params.collection;
-      if (!COLLECTIONS.has(collection) || !canWriteCollection(user, collection)) {
-        return res.status(403).json({ error: 'Anda tidak memiliki hak menghapus data ini.' });
+      if (!COLLECTIONS.has(collection) || !PRIVILEGED_ROLES.has(user.role) ||
+          !canWriteCollection(user, collection)) {
+        return res.status(403).json({ error: 'Hanya Admin, Manajer, atau Direktur yang dapat menghapus data.' });
       }
       const deleted = await getDocumentStore().delete(collection, req.params.id);
       return res.json({ success: true, deleted });
