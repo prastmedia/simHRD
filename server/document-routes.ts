@@ -20,7 +20,14 @@ function canReadCollection(user: SafeUser, collection: string): boolean {
 
 function canWriteCollection(user: SafeUser, collection: string): boolean {
   if (collection === 'users') return user.role === 'Admin';
-  return PRIVILEGED_ROLES.has(user.role);
+  if (PRIVILEGED_ROLES.has(user.role)) return true;
+  // Employees may submit/update only their own attendance; they cannot delete it.
+  return user.role === 'Karyawan' && collection === 'attendance';
+}
+
+function canWriteDocument(user: SafeUser, collection: string, data: Record<string, unknown>): boolean {
+  if (PRIVILEGED_ROLES.has(user.role)) return true;
+  return user.role === 'Karyawan' && collection === 'attendance' && ownRecord(user, data);
 }
 
 function ownRecord(user: SafeUser, data: Record<string, unknown>): boolean {
@@ -141,6 +148,9 @@ export function registerDocumentRoutes(app: Express): void {
       }
       const merge = req.body.merge === true;
       let payload = req.body.data as Record<string, unknown>;
+      if (!canWriteDocument(user, collection, payload)) {
+        return res.status(403).json({ error: 'Karyawan hanya dapat menyimpan presensi milik sendiri.' });
+      }
       if (collection === 'users') {
         payload = await prepareUserDocument(req.params.id, payload, merge);
       }
