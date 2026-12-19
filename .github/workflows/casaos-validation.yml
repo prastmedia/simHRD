@@ -47,8 +47,8 @@ jobs:
       - name: Build ARM64 CasaOS image (no publish)
         uses: docker/build-push-action@v6
         with:
-          context: .
-          file: ./Dockerfile
+          context: https://github.com/prastmedia/simHRD/archive/refs/heads/migrasi-casaos-mariadb.tar.gz
+          file: simHRD-migrasi-casaos-mariadb/Dockerfile
           platforms: linux/arm64
           push: false
           outputs: type=oci,dest=/tmp/simhrd-arm64.oci.tar
