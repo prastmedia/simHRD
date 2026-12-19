@@ -386,9 +386,21 @@ export default function SettingsView() {
 
   const handleUserFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!userForm.username.trim() || !userForm.password.trim() || !userForm.nama.trim() || !userForm.email.trim()) {
-      alert('Semua kolom wajib diisi!');
+    if (!userForm.username.trim() || (!editingUser && !userForm.password.trim()) || !userForm.nama.trim() || !userForm.email.trim()) {
+      alert('Username, nama, dan email wajib diisi. Password wajib diisi saat membuat akun baru.');
       return;
+    }
+    if (userForm.password) {
+      const passwordValid =
+        userForm.password.length >= 6 &&
+        userForm.password.length <= 1024 &&
+        /[a-z]/.test(userForm.password) &&
+        /[A-Z]/.test(userForm.password) &&
+        /[0-9]/.test(userForm.password);
+      if (!passwordValid) {
+        alert('Password harus minimal 6 karakter dan mengandung huruf besar, huruf kecil, serta angka.');
+        return;
+      }
     }
 
     // Check username uniqueness (excluding current user when editing)

@@ -11,7 +11,6 @@ import {
   clearOfflineQueueForTesting
 } from '../lib/biometric/offlineQueue';
 import {
-  db,
   handleFirestoreError,
   OperationType,
   getAppCollection,
@@ -21,13 +20,7 @@ import {
   testFirestoreConnection,
   generateUniqueDocId
 } from '../firebase';
-import { 
-  doc, 
-  getDocs,
-  setDoc as firestoreSetDoc, 
-  deleteDoc, 
-  onSnapshot 
-} from 'firebase/firestore';
+import { getDocs, setDoc as firestoreSetDoc, deleteDoc, onSnapshot, notifyAuthChanged } from '../lib/hrdDataClient';
 
 const cleanUndefined = (obj: any): any => {
   if (obj === null || obj === undefined) {
@@ -99,7 +92,7 @@ interface AppContextProps {
   
   // Auth state & actions
   isAuthenticated: boolean;
-  login: (username: string, password: string) => boolean;
+  login: (username: string, password: string) => Promise<boolean>;
   logout: () => void;
   
   // User Management
@@ -293,7 +286,11 @@ const ensureUnifiedCacheNamespace = () => {
         'hr_kra_period_deductions',
         'hr_kra_biometric_audit_logs',
         'hr_kra_company_profile',
-        'hr_kra_db_status'
+        'hr_kra_db_status',
+        'hr_kra_users',
+        'hr_kra_current_user',
+        'hr_kra_users_configured',
+        'hr_is_authenticated'
       ];
       operationalKeys.forEach((k) => localStorage.removeItem(k));
       localStorage.setItem(markerKey, FIREBASE_DB_INFO.storageNamespace);
@@ -329,9 +326,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, []);
 
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    return localStorage.getItem('hr_is_authenticated') === 'true';
-  });
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+
+  // Restore only a server-validated HttpOnly session. localStorage is never an authentication authority.
+  useEffect(() => {
+    let active = true;
+    fetch('/api/auth/me', { credentials: 'same-origin' })
+      .then(async response => response.ok ? response.json() : null)
+      .then(result => {
+        if (!active) return;
+        if (result?.authenticated && result.user) {
+          setCurrentUserInternal(result.user as UserAccount);
+          setIsAuthenticated(true);
+          notifyAuthChanged();
+        } else {
+          setIsAuthenticated(false);
+        }
+      })
+      .catch(() => { if (active) setIsAuthenticated(false); });
+    localStorage.removeItem('hr_is_authenticated');
+    return () => { active = false; };
+  }, []);
 
   const [users, setUsers] = useState<UserAccount[]>(() => {
     const saved = localStorage.getItem('hr_kra_users');
@@ -779,11 +794,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Sync basic UI states to local storage
   useEffect(() => {
-    localStorage.setItem('hr_is_authenticated', String(isAuthenticated));
+    // Compatibility cleanup only; this flag must never restore a session.
+    localStorage.removeItem('hr_is_authenticated');
   }, [isAuthenticated]);
 
   useEffect(() => {
-    localStorage.setItem('hr_kra_current_user', JSON.stringify(currentUser));
+    const { password: _discardedPassword, ...safeCurrentUser } = currentUser;
+    localStorage.setItem('hr_kra_current_user', JSON.stringify(safeCurrentUser));
   }, [currentUser]);
 
   useEffect(() => {
@@ -1863,25 +1880,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Auth Actions
-  const login = (username: string, password: string): boolean => {
-    const found = users.find(
-      u => u.username?.toLowerCase() === username.toLowerCase() && u.password === password
-    );
-    if (found) {
-      setCurrentUserInternal(found);
+  const login = async (username: string, password: string): Promise<boolean> => {
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      if (!response.ok) return false;
+      const result = await response.json();
+      if (!result?.success || !result.user) return false;
+      const authenticatedUser = result.user as UserAccount;
+      delete authenticatedUser.password;
+      setCurrentUserInternal(authenticatedUser);
       setIsAuthenticated(true);
-      if (found.role === 'Karyawan') {
-        setActiveTab('dashboard_personal');
-      } else {
-        setActiveTab('dashboard');
-      }
+      notifyAuthChanged();
+      setActiveTab(authenticatedUser.role === 'Karyawan' ? 'dashboard_personal' : 'dashboard');
       return true;
+    } catch {
+      return false;
     }
-    return false;
   };
 
-  const logout = () => {
-    setIsAuthenticated(false);
+  const logout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+    } finally {
+      setIsAuthenticated(false);
+      notifyAuthChanged();
+      localStorage.removeItem('hr_is_authenticated');
+    }
   };
 
   // User Management
@@ -1891,7 +1920,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...newUserRaw,
       id: generateUniqueDocId('u')
     };
-    const updated = [...users, newUser];
+    const { password: _newPassword, ...safeNewUser } = newUser;
+    const updated = [...users, safeNewUser];
     setUsers(updated);
     localStorage.setItem('hr_kra_users', JSON.stringify(updated));
     setDoc(getAppDoc('users', newUser.id), newUser, { merge: true }).catch((err) => {
@@ -1901,14 +1931,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateUser = (updated: UserAccount) => {
     markUsersConfiguredInDb();
-    const list = users.map(u => u.id === updated.id ? updated : u);
+    const { password: _updatedPassword, ...safeUpdatedUser } = updated;
+    const list = users.map(u => u.id === updated.id ? safeUpdatedUser : u);
     setUsers(list);
     localStorage.setItem('hr_kra_users', JSON.stringify(list));
     setDoc(getAppDoc('users', updated.id), updated, { merge: true }).catch((err) => {
       handleFirestoreError(err, OperationType.WRITE, `apps/${APP_ID}/users/${updated.id}`);
     });
     if (currentUser.id === updated.id) {
-      setCurrentUserInternal(updated);
+      setCurrentUserInternal(safeUpdatedUser);
     }
   };
 

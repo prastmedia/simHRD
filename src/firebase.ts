@@ -1,29 +1,12 @@
-import { initializeApp } from 'firebase/app';
-import { initializeFirestore, collection, doc, getDocFromServer } from 'firebase/firestore';
-import firebaseConfig from '../firebase-applet-config.json';
+import { collection, doc } from './lib/hrdDataClient';
 
-const app = initializeApp(firebaseConfig);
-
-// Unified Cloud Firestore instance shared between AI Studio Prototype and Production Deployment
-// Uses force long polling to guarantee reliable real-time sync across iframe/proxy & production origins
-export const db = initializeFirestore(
-  app,
-  {
-    experimentalForceLongPolling: true,
-    ignoreUndefinedProperties: true,
-  },
-  firebaseConfig.firestoreDatabaseId
-);
-
-// Fixed shared namespace so Prototype AI Studio and Production Deployment always read/write the exact same collections
-export const APP_ID = '90c2ae10-e03c-463d-aa12-950c4630a6bd';
-
+export const APP_ID = 'hrd-mariadb';
 export const FIREBASE_DB_INFO = {
-  projectId: firebaseConfig.projectId,
-  firestoreDatabaseId: firebaseConfig.firestoreDatabaseId,
+  projectId: 'mariadb',
+  firestoreDatabaseId: 'hrd',
   appId: APP_ID,
-  rootPath: `apps/${APP_ID}`,
-  storageNamespace: `${firebaseConfig.firestoreDatabaseId}_${APP_ID}`,
+  rootPath: 'hrd_documents',
+  storageNamespace: 'hrd_mariadb_v1',
 } as const;
 
 export function getRuntimeEnvironmentInfo(): {
@@ -47,7 +30,6 @@ export function getRuntimeEnvironmentInfo(): {
   };
 }
 
-// Collision-resistant document ID generator to prevent write conflicts when Prototype & Production are used concurrently
 export function generateUniqueDocId(prefix: string): string {
   const rand =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -56,20 +38,15 @@ export function generateUniqueDocId(prefix: string): string {
   return `${prefix}-${Date.now()}-${rand}`;
 }
 
-export const getAppCollection = (collectionName: string) => collection(db, 'apps', APP_ID, collectionName);
-export const getAppDoc = (collectionName: string, docId: string) => doc(db, 'apps', APP_ID, collectionName, docId);
+export const getAppCollection = (collectionName: string) => collection(null, collectionName);
+export const getAppDoc = (collectionName: string, docId: string) => doc(null, collectionName, docId);
 
 export async function testFirestoreConnection(): Promise<'connected' | 'offline'> {
   try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-    return 'connected';
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration. Firestore client is offline.');
-      return 'offline';
-    }
-    // Non-offline errors (e.g. missing test doc) still mean server is reachable
-    return 'connected';
+    const response = await fetch('/api/ready', { credentials: 'same-origin' });
+    return response.ok ? 'connected' : 'offline';
+  } catch {
+    return 'offline';
   }
 }
 
@@ -92,10 +69,7 @@ export interface FirestoreErrorInfo {
     emailVerified?: boolean | null;
     isAnonymous?: boolean | null;
     tenantId?: string | null;
-    providerInfo?: {
-      providerId?: string | null;
-      email?: string | null;
-    }[];
+    providerInfo?: { providerId?: string; email?: string }[];
   };
 }
 
@@ -108,11 +82,10 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
       emailVerified: null,
       isAnonymous: null,
       tenantId: null,
-      providerInfo: []
+      providerInfo: [],
     },
     operationType,
-    path
+    path,
   };
-
-  console.warn(`Firestore notice (operation: ${operationType}, path: ${path}): ${errInfo.error}.`);
+  console.warn(`HRD database notice (operation: ${operationType}, path: ${path}): ${errInfo.error}.`);
 }

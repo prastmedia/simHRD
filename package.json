@@ -10,7 +10,12 @@
     "start": "tsx server.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "verify:sface-model": "node scripts/verify-sface-model.mjs",
+    "verify:payroll": "node scripts/verify-protected-payroll.mjs",
+    "db:migrate": "node scripts/migrate-mariadb.mjs",
+    "fetch:sface-model": "node scripts/fetch-sface-model.mjs",
+    "test": "vitest run"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
@@ -33,7 +38,8 @@
     "vite": "^6.2.3",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",
-    "xlsx": "^0.18.5"
+    "xlsx": "^0.18.5",
+    "mysql2": "^3.15.3"
   },
   "devDependencies": {
     "@types/express": "^4.17.21",

@@ -6,14 +6,32 @@ import { GoogleGenAI, Type } from '@google/genai';
 import dotenv from 'dotenv';
 
 import verifySyncHandler from './api/attendance/verify-sync.ts';
+import { checkDatabaseReady } from './server/db.ts';
+import { registerAuthRoutes, getSessionUser } from './server/auth.ts';
+import { registerDocumentRoutes } from './server/document-routes.ts';
 
 dotenv.config();
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT || 3000);
 
   app.use(express.json({ limit: '15mb' }));
+
+  // Server-side authentication backed by MariaDB; no client-side password checks.
+  registerAuthRoutes(app);
+  registerDocumentRoutes(app);
+
+  // AI endpoints must never be publicly callable.
+  app.use('/api/ai', async (req, res, next) => {
+    try {
+      const user = await getSessionUser(req);
+      if (!user) return res.status(401).json({ error: 'Sesi login diperlukan.' });
+      return next();
+    } catch {
+      return res.status(503).json({ error: 'Layanan autentikasi belum tersedia.' });
+    }
+  });
 
   // Initialize Gemini API client on server-side with custom User-Agent
   const getGeminiClient = () => {
@@ -66,13 +84,46 @@ async function startServer() {
   };
 
   // API 1: Health check
+  // Liveness: confirms the Node process and HTTP server are responding.
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', time: new Date().toISOString() });
   });
 
+  // Readiness: confirms the MariaDB connection is available.
+  // Kept separate from liveness so orchestrators can distinguish a live process
+  // from a service that is not yet ready to serve persistent HRD data.
+  app.get('/api/ready', async (_req, res) => {
+    const databaseReady = await checkDatabaseReady();
+    if (!databaseReady) {
+      return res.status(503).json({
+        status: 'not_ready',
+        database: 'unavailable',
+        time: new Date().toISOString(),
+      });
+    }
+    return res.json({
+      status: 'ready',
+      database: 'connected',
+      time: new Date().toISOString(),
+    });
+  });
+
   // API 1B: Offline Attendance Sync Anti-Replay & Hash Integrity Verification
   app.post('/api/attendance/verify-sync', async (req, res) => {
-    return verifySyncHandler(req, res);
+    try {
+      const user = await getSessionUser(req);
+      if (!user) return res.status(401).json({ error: 'Sesi login diperlukan.' });
+      if (user.role === 'Karyawan' && (!user.nik || String(req.body?.record?.nik || '') !== user.nik)) {
+        return res.status(403).json({ error: 'Karyawan hanya dapat menyinkronkan presensi milik sendiri.' });
+      }
+      const origin = req.headers.origin;
+      if (origin && new URL(origin).host !== req.headers.host) {
+        return res.status(403).json({ error: 'Origin tidak diizinkan.' });
+      }
+      return verifySyncHandler(req, res);
+    } catch {
+      return res.status(503).json({ error: 'Layanan autentikasi belum tersedia.' });
+    }
   });
 
   // API 2: AI Face ID Biometric Analyzer (Fail-Closed: returns 503 when Gemini is unavailable)
