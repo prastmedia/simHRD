@@ -14,7 +14,8 @@
     "verify:sface-model": "node scripts/verify-sface-model.mjs",
     "verify:payroll": "node scripts/verify-protected-payroll.mjs",
     "db:migrate": "node scripts/migrate-mariadb.mjs",
-    "fetch:sface-model": "node scripts/fetch-sface-model.mjs"
+    "fetch:sface-model": "node scripts/fetch-sface-model.mjs",
+    "test": "vitest run"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
