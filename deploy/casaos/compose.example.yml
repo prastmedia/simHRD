@@ -1,10 +1,7 @@
 services:
   simhrd:
-    build:
-      context: ../..
-      dockerfile: Dockerfile
-    image: prastmedia/simhrd:arm64
-    pull_policy: build
+    image: ghcr.io/prastmedia/simhrd:arm64
+    pull_policy: always
     container_name: simhrd
     restart: unless-stopped
     init: true
