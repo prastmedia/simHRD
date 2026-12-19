@@ -2,9 +2,9 @@
 # BuildKit selects the target platform; official Node images support linux/arm64.
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
-COPY package*.json ./
+COPY simHRD-migrasi-casaos-mariadb/package*.json ./
 RUN npm ci
-COPY . .
+COPY simHRD-migrasi-casaos-mariadb/ ./
 RUN npm run fetch:sface-model && npm run verify:sface-model
 RUN npm run lint && npm run build && npm run build:server
 # Prune development-only packages in the build stage. Reuse this exact,
