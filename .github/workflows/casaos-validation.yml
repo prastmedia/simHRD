@@ -27,6 +27,10 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
+      - name: Fetch and verify pinned SFace model
+        run: npm run fetch:sface-model && npm run verify:sface-model
+      - name: Run automated regression tests
+        run: npm test
       - name: Verify protected payroll source
         run: npm run verify:payroll
       - name: TypeScript validation
