@@ -54,16 +54,9 @@ The final deployment will need these variables in the CasaOS/Compose environment
 - `HRD_BOOTSTRAP_ADMIN_PASSWORD=<strong password, at least 14 characters>` (first startup only)
 - `HRD_BOOTSTRAP_ADMIN_NAME=<administrator display name>` (optional)
 
-Generate a session secret on a trusted machine with:
-
-```bash
-openssl rand -hex 32
-```
-
-Do not publish the generated value, put it in Git, or paste it into this chat.
-The session secret is not yet consumed by a completed authentication service;
-it is listed here so it can be provisioned once, safely, when that service is
-ready.
+Session tokens are generated with a cryptographically secure random source and
+stored as SHA-256 hashes in MariaDB. No separate session-secret environment
+variable is required by the current authentication implementation.
 
 ## 3. Migration command (only after application release approval)
 
@@ -78,7 +71,46 @@ anti-replay tables. Run it only after the release candidate is approved and
 before starting the application. The current migration creates empty tables;
 it does not import or seed employee or payroll data.
 
-## 4. CasaOS deployment by SSH (recommended)\n\nDo not rely on the Custom Install form to resolve a repository-relative `.env` file.\nKeep the Compose file and `.env` together and run Docker Compose from that directory.\nCasaOS builds/releases differ in how the UI handles `.env`; the upstream issue history\ndescribes limitations in the Custom Install flow. See the CasaOS discussion: https://github.com/IceWhaleTech/CasaOS/issues/1903.\n\nAfter the release candidate is approved, connect by SSH and run:\n\n```bash\nmkdir -p /DATA/AppData/simhrd\ncd /DATA/AppData/simhrd\ngit clone --branch migrasi-casaos-mariadb --single-branch https://github.com/prastmedia/simHRD.git app\ncd app/deploy/casaos\ncp compose.example.yml docker-compose.yml\ncp .env.example .env\nchmod 600 .env\nnano .env\n```\n\nCreate `.env.example` from the provided template (do not put real passwords in Git).\nFill `HRD_DB_PASSWORD`, `HRD_BOOTSTRAP_ADMIN_USERNAME`, and\n`HRD_BOOTSTRAP_ADMIN_PASSWORD` locally. Then run `docker compose config` and\ninspect the resolved configuration privately to ensure secrets are not blank.\nRun the database migration and app startup only after checking the release notes and\nconfirming the `mariadb` hostname resolves on `prastmedia_db_network`:\n\n```bash\ndocker compose run --rm simhrd node scripts/migrate-mariadb.mjs\ndocker compose up -d --build\ndocker compose ps\ncurl -fsS http://127.0.0.1:3000/api/ready\n```\n\nThe migration creates only the HRD tables in database `hrd`; it does not import\nemployee records and must never target SIMPRO. If the app is started via CasaOS UI,\nuse the Compose editor with explicit environment values or install the app first\nand manage a colocated `.env` only if that CasaOS version supports it.\n\n## 5. Important safety rules
+## 4. CasaOS deployment by SSH (recommended)
+
+Do not rely on the Custom Install form to resolve a repository-relative `.env` file.
+Keep the Compose file and `.env` together and run Docker Compose from that directory.
+CasaOS builds/releases differ in how the UI handles `.env`; the upstream issue history
+describes limitations in the Custom Install flow. See the CasaOS discussion: https://github.com/IceWhaleTech/CasaOS/issues/1903.
+
+After the release candidate is approved, connect by SSH and run:
+
+```bash
+mkdir -p /DATA/AppData/simhrd
+cd /DATA/AppData/simhrd
+git clone --branch migrasi-casaos-mariadb --single-branch https://github.com/prastmedia/simHRD.git app
+cd app/deploy/casaos
+cp compose.example.yml docker-compose.yml
+cp .env.example .env
+chmod 600 .env
+nano .env
+```
+
+Create `.env.example` from the provided template (do not put real passwords in Git).
+Fill `HRD_DB_PASSWORD`, `HRD_BOOTSTRAP_ADMIN_USERNAME`, and
+`HRD_BOOTSTRAP_ADMIN_PASSWORD` locally. Then run `docker compose config` and
+inspect the resolved configuration privately to ensure secrets are not blank.
+Run the database migration and app startup only after checking the release notes and
+confirming the `mariadb` hostname resolves on `prastmedia_db_network`:
+
+```bash
+docker compose run --rm simhrd node scripts/migrate-mariadb.mjs
+docker compose up -d --build
+docker compose ps
+curl -fsS http://127.0.0.1:3000/api/ready
+```
+
+The migration creates only the HRD tables in database `hrd`; it does not import
+employee records and must never target SIMPRO. If the app is started via CasaOS UI,
+use the Compose editor with explicit environment values or install the app first
+and manage a colocated `.env` only if that CasaOS version supports it.
+
+## 5. Important safety rules
 
 - Do not point HRD at the SIMPRO database or reuse SIMPRO tables.
 - Do not delete, recreate, or move the existing MariaDB data volume.
