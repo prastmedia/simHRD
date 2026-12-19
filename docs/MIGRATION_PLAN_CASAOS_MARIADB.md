@@ -41,11 +41,13 @@ The current app uses Firestore snapshots and document CRUD directly in `src/comp
 
 `calculatePayrollForPeriod()` is the existing source of truth. It contains daily base salary, Alpha deductions, attendance incentive forfeiture, leave categories, BPJS dynamic and per-employee overrides, custom additions/deductions, late penalties, manual payroll components, and inherited period deductions. Migration work must preserve its output exactly for identical inputs. The function and payroll configuration rules are treated as protected code.
 
-### Biometric blocker found in the repository
+### Biometric acceptance and security limitations
 
-The biometric engine expects `public/models/face_recognition_sface_2021dec.onnx` and verifies its exact byte size and SHA-256 before loading. That binary is not present in the current repository tree; only `public/models/face_landmarker.task` is present. Therefore SFace recognition currently cannot initialize from this checkout. Do not bypass integrity checks or substitute a placeholder model. The official, licensed model artifact must be added and its size/checksum verified before biometric acceptance tests can pass.
+The SFace ONNX model is fetched from a pinned OpenCV Zoo revision during the Docker/CI build and its exact byte size and SHA-256 are verified before packaging. The browser engine also verifies the downloaded model and tensor contract before use. A missing or mismatched model must fail closed.
 
-The current passive PAD is explicitly heuristic, not a validated neural anti-spoofing model. Active challenge-response (blink/head turn/mouth) is present but is not a complete defense against video replay or virtual cameras.
+The current passive PAD is explicitly heuristic, not a validated neural anti-spoofing model. Active challenge-response (blink/head turn/mouth) helps reject static printed photos but is not a complete defense against video replay, virtual cameras, or a compromised client.
+
+**Important server trust boundary:** the current `/api/attendance/verify-sync` endpoint validates the client-submitted liveness flag, similarity score, and client-generated SHA-256 payload hash, then reserves a durable anti-replay nonce in MariaDB. A browser-generated hash is not a digital signature, and the server cannot independently prove that the camera, SFace inference, or liveness challenge actually ran. An attacker controlling the browser can forge those fields. Therefore the endpoint currently provides integrity/anti-replay checks against accidental or in-transit changes, not cryptographic biometric attestation. Do not describe this as server-verified face identity or approve it as a high-assurance biometric control until a trusted attestation design is implemented and tested.
 
 ## Target persistence design
 
