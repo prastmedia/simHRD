@@ -5,6 +5,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
+RUN npm run fetch:sface-model && npm run verify:sface-model
 RUN npm run lint && npm run build && npm run build:server
 
 FROM node:22-bookworm-slim AS runtime
