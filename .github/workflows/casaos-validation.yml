@@ -1,9 +1,9 @@
-name: CasaOS migration validation
+name: SIMHRD CI and CasaOS validation
 
 on:
   push:
     branches:
-      - migrasi-casaos-mariadb
+      - main
   pull_request:
     branches:
       - main
@@ -16,10 +16,8 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'migrasi-casaos-mariadb' }}
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -39,7 +37,6 @@ jobs:
         run: npm run build
       - name: Build Node.js server
         run: npm run build:server
-
       - name: Set up QEMU for ARM64 image validation
         uses: docker/setup-qemu-action@v3
       - name: Set up Docker Buildx
@@ -47,8 +44,8 @@ jobs:
       - name: Build ARM64 CasaOS image (no publish)
         uses: docker/build-push-action@v6
         with:
-          context: https://github.com/prastmedia/simHRD/archive/refs/heads/migrasi-casaos-mariadb.tar.gz
-          file: simHRD-migrasi-casaos-mariadb/Dockerfile
+          context: .
+          file: ./Dockerfile
           platforms: linux/arm64
           push: false
           outputs: type=oci,dest=/tmp/simhrd-arm64.oci.tar
