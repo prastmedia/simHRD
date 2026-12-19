@@ -296,8 +296,25 @@ class BiometricEngineSingleton {
         this.status.error = null;
         return this.getStatus();
       } catch (err: any) {
+        // Release partially initialized resources so a later retry starts cleanly.
+        try {
+          (this.landmarkerImage as any)?.close?.();
+        } catch (cleanupError) {
+          console.warn('Gagal membersihkan MediaPipe FaceLandmarker:', cleanupError);
+        }
+        try {
+          (this.onnxSession as any)?.release?.();
+        } catch (cleanupError) {
+          console.warn('Gagal membersihkan sesi ONNX:', cleanupError);
+        }
+        this.landmarkerImage = null;
+        this.landmarkerVideo = null;
+        this.onnxSession = null;
+        this.provider = 'uninitialized';
         this.status.ready = false;
+        this.status.landmarkerReady = false;
         this.status.onnxReady = false;
+        this.status.executionProvider = 'uninitialized';
         this.status.checksumVerified = false;
         this.status.tensorSpecVerified = false;
         this.status.loading = false;

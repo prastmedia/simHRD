@@ -131,7 +131,7 @@ export function useFaceDetector(
   const [state, setState] = useState<FaceDetectionState>(() => ({
     faceDetected: false,
     faceCount: 0,
-    isModelLoading: true,
+    isModelLoading: biometricEngine.getStatus().loading,
     confidence: 0,
     lastBoundingBox: null,
     keypoints: [],
@@ -147,36 +147,65 @@ export function useFaceDetector(
   const isProcessingRef = useRef(false);
 
   useEffect(() => {
+    if (!isEnabled) return;
+
     let cancelled = false;
-    biometricEngine
-      .ensureInitialized()
-      .then((status) => {
-        if (!cancelled) {
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    const retryDelays = [1000, 2000, 4000];
+
+    const initializeWithRetry = async () => {
+      for (let attempt = 0; attempt <= retryDelays.length; attempt += 1) {
+        if (cancelled) return;
+
+        setState((prev) => ({
+          ...prev,
+          isModelLoading: true,
+          engineStatus: biometricEngine.getStatus(),
+          error: null,
+        }));
+
+        try {
+          const status = await biometricEngine.ensureInitialized();
+          if (cancelled) return;
           setState((prev) => ({
             ...prev,
             isModelLoading: false,
             engineStatus: status,
             error: status.error,
           }));
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) {
+          return;
+        } catch (err: any) {
+          if (cancelled) return;
+          const currentStatus = biometricEngine.getStatus();
+          const message =
+            err?.message ||
+            currentStatus.error ||
+            'Gagal memuat model biometrik MediaPipe / ONNX SFace.';
+
           setState((prev) => ({
             ...prev,
-            isModelLoading: false,
-            engineStatus: biometricEngine.getStatus(),
-            error:
-              err?.message ||
-              'Gagal memuat model biometrik MediaPipe / ONNX SFace.',
+            isModelLoading: attempt < retryDelays.length,
+            engineStatus: currentStatus,
+            error: message,
           }));
+
+          if (attempt >= retryDelays.length) return;
+
+          await new Promise<void>((resolve) => {
+            retryTimer = setTimeout(resolve, retryDelays[attempt]);
+          });
+          retryTimer = null;
         }
-      });
+      }
+    };
+
+    void initializeWithRetry();
 
     return () => {
       cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
     };
-  }, []);
+  }, [isEnabled]);
 
   useEffect(() => {
     if (!isEnabled) {
