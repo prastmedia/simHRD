@@ -58,8 +58,14 @@ async function prepareUserDocument(id: string, incoming: Record<string, unknown>
   const next: Record<string, unknown> = { ...(existing?.data || {}), ...incoming, id };
   const suppliedPassword = typeof incoming.password === 'string' ? incoming.password : '';
   if (suppliedPassword) {
-    if (suppliedPassword.length < 10 || suppliedPassword.length > 1024) {
-      throw new Error('Password akun harus minimal 10 karakter.');
+    const meetsPasswordPolicy =
+      suppliedPassword.length >= 6 &&
+      suppliedPassword.length <= 1024 &&
+      /[a-z]/.test(suppliedPassword) &&
+      /[A-Z]/.test(suppliedPassword) &&
+      /[0-9]/.test(suppliedPassword);
+    if (!meetsPasswordPolicy) {
+      throw new Error('Password harus minimal 6 karakter dan mengandung huruf besar, huruf kecil, serta angka.');
     }
     next.passwordHash = await hashUserPassword(suppliedPassword);
   } else if (!existing?.data?.passwordHash && !next.passwordHash) {
