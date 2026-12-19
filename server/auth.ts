@@ -61,7 +61,7 @@ function setSessionCookie(res: Response, token: string): void {
 }
 
 function clearSessionCookie(res: Response): void {
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  const secure = process.env.HRD_COOKIE_SECURE === 'true' ? '; Secure' : '';
   res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`);
 }
 
